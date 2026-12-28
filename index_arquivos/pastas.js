@@ -37,15 +37,6 @@ const PASTAS = [
   "Super-heróis",
   "Suspense",
   "Terror",
-  "Vídeos",
-
-
-
-
-
-
-
-
   "Adultos",
 ];
 
