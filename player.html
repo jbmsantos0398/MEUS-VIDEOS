@@ -10,20 +10,24 @@ if(u){
  const f=document.createElement('iframe');f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.title='Vídeo';
  f.src=YT+'/embed/'+u+'autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin);document.body.append(f);
  const manda=o=>f.contentWindow.postMessage(JSON.stringify({id:1,channel:'widget',...o}),YT),faz=(func,...args)=>manda({event:'command',func,args});
- let ligado=false,fim=false;
+ let ligado=false,fim=false,comecou=false,relogios=[];
+ const semSom=()=>{if(comecou)return;faz('mute');faz('playVideo');if(document.querySelector('button'))return;
+  const b=document.createElement('button');b.textContent='Ativar som';b.onclick=()=>{faz('unMute');faz('playVideo');b.remove()};document.body.append(b)};
+ // Se o vídeo não começar sozinho, tenta de novo e depois começa sem som
+ const vigia=()=>{relogios.forEach(clearTimeout);comecou=false;relogios=[setTimeout(()=>{if(!comecou)faz('playVideo')},1200),setTimeout(semSom,2600)]};
  const liga=setInterval(()=>manda({event:'listening'}),400);
  addEventListener('message',e=>{
   if(e.origin!=YT||e.source!=f.contentWindow)return;
   let d;try{d=JSON.parse(e.data)}catch{return}
-  if(!ligado){ligado=true;clearInterval(liga);faz('addEventListener','onStateChange');faz('addEventListener','onAutoplayBlocked')}
+  if(!ligado){ligado=true;clearInterval(liga);faz('addEventListener','onStateChange');faz('addEventListener','onAutoplayBlocked');vigia()}
   // O navegador não deixou começar com som: começa sem som e mostra o botão
-  if(d.event=='onAutoplayBlocked'&&!document.querySelector('button')){
-   faz('mute');faz('playVideo');
-   const b=document.createElement('button');b.textContent='Ativar som';b.onclick=()=>{faz('unMute');faz('playVideo');b.remove()};document.body.append(b);
-  }
+  if(d.event=='onAutoplayBlocked')semSom();
   const s=d.event=='onStateChange'?d.info:d.info?.playerState;
+  if(s===1||s===3)comecou=true;
   if(s===1)fim=false;
   if(s===0&&!fim&&!l){fim=true;parent.postMessage({santosPlayer:'fim'},'*')}
  });
+// O site pede o próximo vídeo: troca no mesmo player, para não perder a permissão de som
+ addEventListener('message',e=>{const n=e.data?.santosTrocar;if(e.source==parent&&/^[\w-]{11}$/.test(n||'')){fim=true;faz('loadVideoById',n);vigia()}});
 }else document.body.innerHTML='<p>Vídeo não encontrado.</p>';
 </script></body></html>
