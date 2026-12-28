@@ -6,7 +6,6 @@ const PASTAS = [
   "Animação",
   "Anime",
   "Aventura",
-  "Casos criminais",
   "Biografia",
   "Clássicos",
   "Comédia",
@@ -38,15 +37,6 @@ const PASTAS = [
   "Super-heróis",
   "Suspense",
   "Terror",
-  "Tv",
-  "Vídeos",
-
-
-
-
-
-
-
   "Adultos",
 ];
 
