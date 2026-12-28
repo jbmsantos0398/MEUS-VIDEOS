@@ -67,6 +67,9 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #pages small{flex:1 0 100%;text-align:center}
 .fail{display:grid!important;place-content:center;justify-items:center;gap:14px;padding:16px;text-align:center;color:#fff;background:#24090f center/cover}
 .fail p{margin:0;max-width:46ch}.fail a,.fail button{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--yel);color:#24090f;font-weight:600;text-decoration:none}
+nav .sub{margin-left:18px}
+.subs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}.subs button{display:flex;align-items:center;gap:8px}
+h2 .up{min-height:0;padding:0;background:none;font:inherit;text-decoration:underline;text-underline-offset:4px}
 .empty{background:var(--box);border-radius:12px;padding:28px;margin:0}
 dialog{border:0;border-radius:16px;padding:24px;width:min(520px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#0009}
@@ -77,7 +80,7 @@ dialog input,dialog select,dialog textarea{width:100%;min-height:46px;padding:10
 @media(max-width:760px){
 header{flex-wrap:wrap;gap:8px 12px}h1{flex:1}#q{order:3;flex:1 0 100%}
 .wrap{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}
-nav{position:static;display:flex;overflow-x:auto}nav button{flex:none;max-width:220px}
+nav{position:static;display:flex;overflow-x:auto}nav button{flex:none;max-width:260px}nav .sub{margin-left:0}
 #player,#list{scroll-margin-top:130px}.head h2,.bar div{flex:1 0 100%}}
 </style></head><body>
 <header><h1>Meus vídeos</h1>
@@ -100,6 +103,7 @@ nav{position:static;display:flex;overflow-x:auto}nav button{flex:none;max-width:
 <label id="lu">Links (um por linha)<textarea id="fu" rows="4" placeholder="https://www.youtube.com/watch?v=..."></textarea></label>
 <label id="ln">Nome<input id="fn"></label>
 <label id="lf">Pasta<select id="ff"></select></label>
+<label id="lin">Dentro de<select id="fin"></select></label>
 <label id="lnew">Nome da nova pasta<input id="fnew"></label>
 <p id="err" role="alert"></p>
 <div class="row"><button type="button" id="cancel">Cancelar</button><button class="main">Salvar</button></div></form></dialog>
@@ -114,7 +118,8 @@ const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerC
 const PER=[6,12,24,48]; // opções de vídeos por página
 const clean=d=>{
   if(!d||!Array.isArray(d.folders)||!Array.isArray(d.videos))return null;
-  const folders=d.folders.filter(f=>f&&f.id&&f.name).map(f=>({id:String(f.id),name:String(f.name),src:f.src?String(f.src):undefined}));
+  const folders=d.folders.filter(f=>f&&f.id&&f.name).map(f=>({id:String(f.id),name:String(f.name),src:f.src?String(f.src):undefined,cat:f.cat?String(f.cat):undefined,parent:f.parent?String(f.parent):undefined}));
+  const tops=new Set(folders.filter(f=>!f.parent).map(f=>f.id));folders.forEach(f=>{if(f.parent&&!tops.has(f.parent))delete f.parent});
   const videos=d.videos.filter(v=>v&&v.id&&parse(v.url)&&folders.some(f=>f.id===String(v.folder))).map(v=>({id:String(v.id),url:String(v.url),title:String(v.title||v.url),folder:String(v.folder),src:v.src?String(v.src):undefined,orig:v.orig?String(v.orig):undefined,fav:!!v.fav,watched:!!v.watched}));
   return {folders,videos,auto:!!d.auto,pageSize:PER.includes(d.pageSize)?d.pageSize:PER[0],seen:Array.isArray(d.seen)?d.seen.map(String):[]};
 };
@@ -143,22 +148,154 @@ const load=()=>{try{const d=clean(JSON.parse(localStorage.getItem(KEY)));if(d)re
   return {folders:[],videos:[],auto:true,pageSize:PER[0],seen:[]}};
 let db=load(),cur='all',now=null,queue=[],mode=null,old=null,timer;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch{toast('O navegador não deixou salvar. Use Salvar backup.')}};
-// Categorias que o botão “Todas as categorias” cria
-const CATS=["Filmes", "Séries", "Animações", "Músicas", "Clássicos", "Documentários", "Comédia", "Esportes", "Games", "Notícias", "Educação", "Ciência e tecnologia", "Infantil", "Culinária", "Viagens", "Automóveis", "Animais", "Moda e beleza", "Saúde e bem-estar", "Faça você mesmo", "Negócios e finanças", "Religião", "Podcasts", "Vlogs", "Ação", "Aventura", "Terror", "Suspense", "Romance", "Drama", "Ficção científica", "Fantasia", "Faroeste", "Guerra", "Policial", "Musicais", "Curtas-metragens", "Trailers", "Novelas", "Animes", "Desenhos", "Doramas", "Reality shows", "Programas de TV", "Entrevistas", "Shows ao vivo", "Clipes", "Karaokê", "Sertanejo", "Funk", "Rock", "Pop", "Samba e pagode", "Forró", "MPB", "Rap e hip hop", "Eletrônica", "Gospel", "Instrumental", "Futebol", "Lutas", "Corridas", "Treino e academia", "Dança", "Teatro", "Arte e desenho", "Fotografia", "Artesanato", "Decoração", "Jardinagem", "Construção e reforma", "Tecnologia", "Celulares", "Informática", "Programação", "Inteligência artificial", "História", "Geografia", "Matemática", "Português", "Idiomas", "Concursos e Enem", "Filosofia", "Psicologia", "Astronomia", "Natureza", "Pesca", "Agricultura", "Motos", "Caminhões", "Aviação", "Política", "Economia", "Direito", "Marketing", "Empreendedorismo", "Motivação", "Meditação", "ASMR", "Curiosidades", "Mistérios", "Humor", "Memes", "Shorts", "Lives", "Tutoriais", "Resenhas", "Unboxing", "Maternidade", "Relacionamentos", "Família", "Eventos", "Outros"];
-const missing=()=>CATS.filter(c=>!db.folders.some(f=>norm(f.name)===norm(c)));
+// Categorias e sub-pastas que o botão “Categorias prontas” cria
+const CATS={
+  "Filmes": ["Nacionais", "Internacionais", "Dublados", "Legendados"],
+  "Séries": ["Nacionais", "Internacionais", "Minisséries", "Temporadas completas"],
+  "Animações": ["Curtas", "Longas", "3D", "Stop motion"],
+  "Músicas": ["Nacionais", "Internacionais", "Ao vivo", "Playlists"],
+  "Clássicos": ["Anos 60 e 70", "Anos 80", "Anos 90", "Anos 2000"],
+  "Documentários": ["Natureza", "História", "Crimes reais", "Biografias"],
+  "Comédia": ["Stand-up", "Esquetes", "Pegadinhas", "Paródias"],
+  "Esportes": ["Vôlei", "Basquete", "Tênis", "Olimpíadas"],
+  "Games": ["Gameplay", "Dicas e truques", "Lançamentos", "Campeonatos"],
+  "Notícias": ["Brasil", "Mundo", "Local", "Análises"],
+  "Educação": ["Ensino fundamental", "Ensino médio", "Faculdade", "Professores"],
+  "Ciência e tecnologia": ["Física", "Química", "Biologia", "Experimentos"],
+  "Infantil": ["Músicas infantis", "Historinhas", "Educativos", "Brincadeiras"],
+  "Culinária": ["Doces", "Salgados", "Receitas rápidas", "Bebidas"],
+  "Viagens": ["Brasil", "Exterior", "Praias", "Dicas de viagem"],
+  "Automóveis": ["Avaliações", "Mecânica", "Carros antigos", "Tuning"],
+  "Animais": ["Cachorros", "Gatos", "Selvagens", "Cuidados"],
+  "Moda e beleza": ["Maquiagem", "Cabelo", "Looks", "Unhas"],
+  "Saúde e bem-estar": ["Alimentação", "Dicas médicas", "Sono", "Saúde mental"],
+  "Faça você mesmo": ["Madeira", "Elétrica", "Reciclagem", "Reparos"],
+  "Negócios e finanças": ["Investimentos", "Renda extra", "Vendas", "Finanças pessoais"],
+  "Religião": ["Mensagens", "Estudos", "Orações", "Celebrações"],
+  "Podcasts": ["Entrevistas", "Histórias", "Notícias", "Cortes"],
+  "Vlogs": ["Rotina", "Viagens", "Família", "Desafios"],
+  "Ação": ["Artes marciais", "Espionagem", "Super-heróis", "Perseguições"],
+  "Aventura": ["Expedições", "Tesouros", "Sobrevivência", "Família"],
+  "Terror": ["Sobrenatural", "Slasher", "Zumbis", "Histórias reais"],
+  "Suspense": ["Psicológico", "Investigação", "Crimes", "Reviravoltas"],
+  "Romance": ["Comédia romântica", "Drama romântico", "Época", "Natalinos"],
+  "Drama": ["Família", "Histórias reais", "Época", "Tribunal"],
+  "Ficção científica": ["Espaço", "Viagem no tempo", "Robôs", "Futuro"],
+  "Fantasia": ["Magia", "Dragões", "Contos de fadas", "Mitologia"],
+  "Faroeste": ["Clássicos", "Modernos", "Italianos", "Séries"],
+  "Guerra": ["Primeira Guerra", "Segunda Guerra", "Vietnã", "Documentários"],
+  "Policial": ["Investigação", "Séries", "Casos reais", "Operações"],
+  "Musicais": ["Cinema", "Teatro", "Infantis", "Trilhas"],
+  "Curtas-metragens": ["Nacionais", "Internacionais", "Animação", "Premiados"],
+  "Trailers": ["Filmes", "Séries", "Games", "Em breve"],
+  "Novelas": ["Brasileiras", "Mexicanas", "Turcas", "Capítulos"],
+  "Animes": ["Dublados", "Legendados", "Filmes", "Aberturas"],
+  "Desenhos": ["Clássicos", "Atuais", "Educativos", "Filmes"],
+  "Doramas": ["Coreanos", "Japoneses", "Chineses", "Dublados"],
+  "Reality shows": ["Culinária", "Música", "Convivência", "Melhores momentos"],
+  "Programas de TV": ["Auditório", "Entrevistas", "Humor", "Antigos"],
+  "Entrevistas": ["Artistas", "Esportistas", "Políticos", "Especialistas"],
+  "Shows ao vivo": ["Nacionais", "Internacionais", "Festivais", "Acústicos"],
+  "Clipes": ["Nacionais", "Internacionais", "Lançamentos", "Antigos"],
+  "Karaokê": ["Nacionais", "Internacionais", "Infantil", "Gospel"],
+  "Sertanejo": ["Raiz", "Universitário", "Modão", "Ao vivo"],
+  "Funk": ["Carioca", "Melody", "Consciente", "Antigos"],
+  "Rock": ["Nacional", "Internacional", "Metal", "Clássicos"],
+  "Pop": ["Nacional", "Internacional", "K-pop", "Anos 80 e 90"],
+  "Samba e pagode": ["Samba de raiz", "Pagode anos 90", "Rodas de samba", "Carnaval"],
+  "Forró": ["Pé de serra", "Piseiro", "Eletrônico", "Ao vivo"],
+  "MPB": ["Clássicos", "Nova MPB", "Bossa nova", "Ao vivo"],
+  "Rap e hip hop": ["Nacional", "Internacional", "Trap", "Batalhas"],
+  "Eletrônica": ["House", "Techno", "Sets", "Remixes"],
+  "Gospel": ["Louvores", "Hinos", "Ao vivo", "Infantil"],
+  "Instrumental": ["Piano", "Violão", "Clássica", "Relaxante"],
+  "Futebol": ["Gols", "Jogos completos", "Seleção", "História"],
+  "Lutas": ["MMA", "Boxe", "Jiu-jítsu", "Capoeira"],
+  "Corridas": ["Fórmula 1", "Stock Car", "MotoGP", "Rali"],
+  "Treino e academia": ["Em casa", "Musculação", "Alongamento", "Cardio"],
+  "Dança": ["Coreografias", "Aulas", "Dança de salão", "Balé"],
+  "Teatro": ["Peças completas", "Monólogos", "Comédia", "Aulas"],
+  "Arte e desenho": ["Pintura", "Desenho a lápis", "Arte digital", "Aulas"],
+  "Fotografia": ["Aulas", "Celular", "Edição", "Equipamentos"],
+  "Artesanato": ["Crochê", "Costura", "Papel", "Biscuit"],
+  "Decoração": ["Sala", "Quarto", "Cozinha", "Festas"],
+  "Jardinagem": ["Hortas", "Flores", "Suculentas", "Cuidados"],
+  "Construção e reforma": ["Alvenaria", "Pintura", "Hidráulica", "Elétrica"],
+  "Tecnologia": ["Lançamentos", "Casa inteligente", "Dicas", "Comparativos"],
+  "Celulares": ["Android", "iPhone", "Avaliações", "Dicas"],
+  "Informática": ["Windows", "Manutenção", "Redes", "Office"],
+  "Programação": ["Python", "JavaScript", "HTML e CSS", "Projetos"],
+  "Inteligência artificial": ["Notícias", "Ferramentas", "Tutoriais", "Imagens"],
+  "História": ["Brasil", "Mundo", "Antiguidade", "Guerras"],
+  "Geografia": ["Brasil", "Mundo", "Clima", "Mapas"],
+  "Matemática": ["Básica", "Geometria", "Álgebra", "Exercícios"],
+  "Português": ["Gramática", "Redação", "Literatura", "Exercícios"],
+  "Idiomas": ["Inglês", "Espanhol", "Francês", "Libras"],
+  "Concursos e Enem": ["Aulas", "Questões resolvidas", "Redação", "Dicas"],
+  "Filosofia": ["Antiga", "Moderna", "Ética", "Pensadores"],
+  "Psicologia": ["Ansiedade", "Comportamento", "Autoestima", "Palestras"],
+  "Astronomia": ["Planetas", "Estrelas", "Missões espaciais", "Telescópios"],
+  "Natureza": ["Paisagens", "Oceanos", "Florestas", "Sons"],
+  "Pesca": ["Rio", "Mar", "Equipamentos", "Dicas"],
+  "Agricultura": ["Plantio", "Pecuária", "Máquinas", "Sítio"],
+  "Motos": ["Avaliações", "Mecânica", "Viagens", "Motos antigas"],
+  "Caminhões": ["Estradas", "Avaliações", "Mecânica", "Simuladores"],
+  "Aviação": ["Aviões", "Helicópteros", "Aeroportos", "Simuladores"],
+  "Política": ["Brasil", "Mundo", "Debates", "Entrevistas"],
+  "Economia": ["Brasil", "Mundo", "Mercado", "Explicações"],
+  "Direito": ["Trabalhista", "Consumidor", "Família", "Concursos"],
+  "Marketing": ["Redes sociais", "Anúncios", "Conteúdo", "Vendas"],
+  "Empreendedorismo": ["Primeiros passos", "Histórias", "Pequenos negócios", "Loja virtual"],
+  "Motivação": ["Palestras", "Histórias", "Frases", "Estudos"],
+  "Meditação": ["Guiada", "Para dormir", "Respiração", "Yoga"],
+  "ASMR": ["Para dormir", "Sussurros", "Comida", "Sons"],
+  "Curiosidades": ["Mundo", "Ciência", "Animais", "Você sabia"],
+  "Mistérios": ["Lendas", "OVNIs", "Casos sem solução", "Lugares"],
+  "Humor": ["Memes", "Piadas", "Imitações", "Pegadinhas"],
+  "Memes": ["Brasileiros", "Internacionais", "Antigos", "Compilações"],
+  "Shorts": ["Engraçados", "Dicas", "Músicas", "Receitas"],
+  "Lives": ["Música", "Games", "Aulas", "Conversas"],
+  "Tutoriais": ["Celular", "Computador", "Casa", "Aplicativos"],
+  "Resenhas": ["Livros", "Filmes", "Produtos", "Games"],
+  "Unboxing": ["Celulares", "Brinquedos", "Eletrônicos", "Compras"],
+  "Maternidade": ["Gravidez", "Bebês", "Amamentação", "Dicas"],
+  "Relacionamentos": ["Namoro", "Casamento", "Amizade", "Conselhos"],
+  "Família": ["Aniversários", "Viagens", "Crianças", "Lembranças"],
+  "Eventos": ["Casamentos", "Formaturas", "Festas", "Palestras"],
+  "Outros": ["Diversos", "Para ver depois", "Para organizar", "Antigos"]
+};
+const keyOf=(name,pid)=>(pid||'')+'|'+norm(name);
+const index=()=>new Map(db.folders.map(f=>[keyOf(f.name,f.parent),f]));
+const kids=id=>db.folders.filter(f=>f.parent===id);
+const inside=(fid,id)=>fid===id||db.folders.some(f=>f.id===fid&&f.parent===id);
+const ordered=()=>{const m=new Map();for(const f of db.folders)if(f.parent)(m.get(f.parent)||m.set(f.parent,[]).get(f.parent)).push(f);return db.folders.filter(f=>!f.parent).flatMap(f=>[f,...(m.get(f.id)||[])])};
+// Cria o que falta de uma árvore {categoria:[sub-pastas]}; com count, só conta
+function addTree(tree,count){
+  const ix=index();let n=0;
+  for(const [name,subs] of Object.entries(tree)){
+    let f=ix.get(keyOf(name));if(!f){n++;f={id:uid(),name};if(!count)db.folders.push(f)}
+    for(const x of subs)if(!ix.get(keyOf(x,f.id))){n++;if(!count)db.folders.push({id:uid(),name:x,parent:f.id})}
+  }
+  return n;
+}
 const ICON={fav:'<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/></svg>',
 watched:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12.500 5 5L20 6.500"/></svg>',
 share:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="5.500" r="2.500"/><circle cx="18" cy="18.500" r="2.500"/><path d="m8.200 10.800 7.600-4.100M8.200 13.200l7.600 4.100"/></svg>'};
 const VIEW={fav:'Favoritos',watched:'Vistos'};
-const fname=id=>db.folders.find(f=>f.id===id)?.name||'';
+const fname=id=>{const f=db.folders.find(f=>f.id===id);if(!f)return '';const p=f.parent&&db.folders.find(x=>x.id===f.parent);return (p?p.name+' › ':'')+f.name};
 
 function toast(t,undo){$('tt').textContent=t;old=undo||null;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,7000)}
 function change(text,fn){const b=JSON.stringify(db);fn();save();draw();toast(text,b)}
 
 function visible(){
-  const words=norm($('q').value).split(/\s+/).filter(Boolean);
-  return db.folders.map(f=>({f,vs:db.videos.filter(v=>v.folder===f.id&&(words.length?words.every(w=>norm(v.title+' '+f.name+' '+v.url).includes(w)):cur==='all'||cur===f.id||(VIEW[cur]&&v[cur])))}))
-    .filter(g=>words.length||VIEW[cur]?g.vs.length:cur==='all'?g.vs.length||!db.videos.length:cur===g.f.id);
+  const words=norm($('q').value).split(/\s+/).filter(Boolean),by=new Map();
+  for(const v of db.videos)(by.get(v.folder)||by.set(v.folder,[]).get(v.folder)).push(v);
+  const gs=ordered().map(f=>{
+    const all=by.get(f.id)||[];if(words.length){const path=fname(f.id);return {f,vs:all.filter(v=>words.every(w=>norm(v.title+' '+path+' '+v.url).includes(w)))}}
+    return {f,vs:VIEW[cur]?all.filter(v=>v[cur]):cur==='all'||cur===f.id||cur===f.parent?all:[]};
+  }).filter(g=>g.vs.length);
+  if(!gs.length&&!words.length&&!VIEW[cur]){const f=db.folders.find(f=>f.id===cur);if(f)return [{f,vs:[]}]}
+  return gs;
 }
 // Corta a lista em páginas; uma pasta grande continua na página seguinte
 let page=1,view='';
@@ -178,13 +315,18 @@ function pageOf(id){const i=visible().flatMap(g=>g.vs.length?g.vs.map(v=>v.id):[
 function draw(){
   if(cur!=='all'&&!VIEW[cur]&&!fname(cur))cur='all';
   const q=$('q').value.trim();
-  // Ao buscar, o menu mostra só as categorias com esse nome (ou todas, se nenhuma bater)
-  const hit=q?db.folders.filter(f=>norm(f.name).includes(norm(q))):[],menu=hit.length?hit:db.folders;
-  $('nav').innerHTML=[{id:'all',name:'Todas as pastas'},...Object.keys(VIEW).map(id=>({id,name:VIEW[id]})),...menu].map(f=>`<button data-f="${esc(f.id)}" aria-current="${!q&&cur===f.id}">${ICON[f.id]||'<i class="ico"></i>'}<span>${esc(f.name)}</span>${f.id==='all'?db.videos.length:VIEW[f.id]?db.videos.filter(v=>v[f.id]).length:db.videos.filter(v=>v.folder===f.id).length}</button>`).join('')+'<button data-new>+ Nova pasta</button>'+(missing().length?'<button data-cats>+ Todas as categorias</button>':'');
+  // Ao buscar, o menu mostra só as pastas com esse nome (ou as principais, se nenhuma bater)
+  const n=new Map();for(const v of db.videos)n.set(v.folder,(n.get(v.folder)||0)+1);
+  const here=db.folders.find(f=>f.id===cur),open=here&&(here.parent||here.id),tree=ordered();
+  for(const f of tree)if(f.parent)n.set(f.parent,(n.get(f.parent)||0)+(n.get(f.id)||0));
+  const hit=q?tree.filter(f=>norm(f.name).includes(norm(q))):[],menu=(hit.length?hit:tree.filter(f=>!f.parent||(!q&&f.parent===open))).map(f=>({...f,name:hit.length?fname(f.id):f.name,sub:!hit.length&&f.parent}));
+  $('nav').innerHTML=[{id:'all',name:'Todas as pastas'},...Object.keys(VIEW).map(id=>({id,name:VIEW[id]})),...menu].map(f=>`<button data-f="${esc(f.id)}"${f.sub?' class="sub"':''} aria-current="${!q&&cur===f.id}">${ICON[f.id]||'<i class="ico"></i>'}<span>${esc(f.name)}</span>${f.id==='all'?db.videos.length:VIEW[f.id]?db.videos.filter(v=>v[f.id]).length:n.get(f.id)||0}</button>`).join('')+'<button data-new>+ Nova pasta</button>'+(addTree(CATS,true)?'<button data-cats>+ Categorias prontas</button>':'');
   if(view!==cur+'|'+q){view=cur+'|'+q;page=1}
-  const gs=paginate(visible());
-  $('list').innerHTML=gs.map(({f,vs,more})=>`<section><div class="head"><h2>${esc(f.name)}${more?' <small>continuação</small>':''}</h2>${q||VIEW[cur]?'':`<button data-ren="${esc(f.id)}">Renomear</button><button data-delf="${esc(f.id)}">Excluir pasta</button>`}</div>${vs.length?`<div class="grid">${vs.map(card).join('')}</div>`:'<p class="empty">Pasta vazia. Toque em Adicionar e cole seus links.</p>'}</section>`).join('')
-    ||`<p class="empty">${q?`Nenhum vídeo encontrado para “${esc(q)}”.`:cur==='fav'?'Nenhum favorito ainda. Toque na estrela de um vídeo.':cur==='watched'?'Nenhum vídeo visto ainda.':'Crie uma pasta para começar.'}</p>`;
+  const gs=paginate(visible()),tools=f=>`<button data-ren="${esc(f.id)}">Renomear</button><button data-delf="${esc(f.id)}">Excluir pasta</button>`;
+  // Topo da pasta aberta: caminho, ações e sub-pastas
+  const top=here&&!q?`<div class="head"><h2>${here.parent?`<button class="up" data-f="${esc(here.parent)}">${esc(db.folders.find(f=>f.id===here.parent).name)}</button> › `:''}${esc(here.name)}</h2>${tools(here)}</div>`+(here.parent?'':`<div class="subs">${kids(here.id).map(f=>`<button data-f="${esc(f.id)}"><i class="ico"></i>${esc(f.name)} <small>${n.get(f.id)||0}</small></button>`).join('')}<button data-newsub="${esc(here.id)}">+ Sub-pasta</button></div>`):'';
+  $('list').innerHTML=top+(gs.map(({f,vs,more})=>`<section>${top&&f.id===cur?'':`<div class="head"><h2>${esc(top?f.name:fname(f.id))}${more?' <small>continuação</small>':''}</h2>${q||VIEW[cur]?'':tools(f)}</div>`}${vs.length?`<div class="grid">${vs.map(card).join('')}</div>`:'<p class="empty">Pasta vazia. Toque em Adicionar e cole seus links.</p>'}</section>`).join('')
+    ||`<p class="empty">${q?`Nenhum vídeo encontrado para “${esc(q)}”.`:cur==='fav'?'Nenhum favorito ainda. Toque na estrela de um vídeo.':cur==='watched'?'Nenhum vídeo visto ainda.':'Nenhum vídeo ainda. Escolha uma pasta e toque em Adicionar.'}</p>`);
   const v=db.videos.find(v=>v.id===now);
   if(v){$('ptitle').textContent=v.title;$('pfolder').textContent=fname(v.folder);
     for(const [id,k,t] of [['pfav','fav','Favorito'],['pseen','watched','Visto']]){$(id).innerHTML=ICON[k]+t;$(id).setAttribute('aria-pressed',!!v[k])}
@@ -272,10 +414,14 @@ addEventListener('message',e=>{
 
 function form(m){
   mode=m;const v=m.v,isF=m.t==='folder';
-  $('dt').textContent=isF?(m.f?'Renomear pasta':'Nova pasta'):v?'Editar vídeo':'Adicionar vídeos';
+  $('dt').textContent=isF?(m.f?'Editar pasta':m.parent?'Nova sub-pasta':'Nova pasta'):v?'Editar vídeo':'Adicionar vídeos';
   $('lu').hidden=isF||!!v;$('ln').hidden=!isF&&!v;$('lf').hidden=isF;
   $('fu').value='';$('fn').value=isF?m.f?.name||'':v?.title||'';$('fnew').value='';$('err').textContent='';
-  $('ff').innerHTML=db.folders.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')+'<option value="new">+ Nova pasta</option>';
+  $('ff').innerHTML=ordered().map(f=>`<option value="${esc(f.id)}">${esc(fname(f.id))}</option>`).join('')+'<option value="new">+ Nova pasta</option>';
+  // Pasta que já tem sub-pastas continua principal
+  $('lin').hidden=!isF||!!(m.f&&kids(m.f.id).length);
+  $('fin').innerHTML='<option value="">Nenhuma (pasta principal)</option>'+db.folders.filter(f=>!f.parent&&f.id!==m.f?.id).map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');
+  $('fin').value=m.f?.parent||m.parent||'';
   $('ff').value=v?.folder||(fname(cur)?cur:db.folders[0]?.id||'new');
   $('lnew').hidden=isF||$('ff').value!=='new';$('dlg').showModal();
 }
@@ -283,10 +429,10 @@ $('ff').onchange=()=>$('lnew').hidden=$('ff').value!=='new';
 $('cancel').onclick=()=>$('dlg').close();
 $('form').onsubmit=e=>{
   e.preventDefault();const fail=t=>$('err').textContent=t,name=$('fn').value.trim();
-  const dup=(n,id)=>db.folders.some(f=>f.id!==id&&norm(f.name)===norm(n));
+  const dup=(n,id,pid)=>db.folders.some(f=>f.id!==id&&(f.parent||'')===(pid||'')&&norm(f.name)===norm(n));
   if(mode.t==='folder'){
-    if(!name)return fail('Digite o nome da pasta.');if(dup(name,mode.f?.id))return fail('Já existe uma pasta com esse nome.');
-    if(mode.f)db.folders.find(f=>f.id===mode.f.id).name=name;else{const id=uid();db.folders.push({id,name});cur=id;$('q').value=''}
+    if(!name)return fail('Digite o nome da pasta.');const parent=$('fin').value||undefined;if(dup(name,mode.f?.id,parent))return fail('Já existe uma pasta com esse nome.');
+    if(mode.f)Object.assign(db.folders.find(f=>f.id===mode.f.id),{name,parent});else{const id=uid();db.folders.push({id,name,parent});cur=id;$('q').value=''}
   }else{
     const links=$('fu').value.split(/\s+/).filter(Boolean),nf=$('fnew').value.trim();let folder=$('ff').value;
     if(mode.v&&!name)return fail('Digite o nome do vídeo.');
@@ -305,9 +451,10 @@ async function getTitle(id,url,temp){
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.f){cur=d.f;$('q').value='';draw()}
+  if(d.f){cur=d.f;$('q').value='';draw();const n=$('nav'),c=n.querySelector('[aria-current=true]'),a=n.getBoundingClientRect(),z=c?.getBoundingClientRect();if(z&&(z.left<a.left||z.right>a.right||z.top<a.top||z.bottom>a.bottom))n.scrollBy(z.left-a.left-8,z.top-a.top-8)}
   else if('new' in d)form({t:'folder'});
-  else if('cats' in d){const m=missing();change(m.length+(m.length===1?' categoria adicionada':' categorias adicionadas'),()=>m.forEach(name=>db.folders.push({id:uid(),name})))}
+  else if(d.newsub)form({t:'folder',parent:d.newsub});
+  else if('cats' in d){let k=addTree(CATS,true);change(k+(k===1?' pasta adicionada':' pastas adicionadas'),()=>addTree(CATS))}
   else if(d.play)play(d.play);
   else if(d.fav||d.watched){const k=d.fav?'fav':'watched';toggle(d[k],k);document.querySelector(`[data-${k}="${CSS.escape(d[k])}"]`)?.focus({preventScroll:true})}
   else if(d.share)share(d.share);
@@ -315,7 +462,8 @@ document.addEventListener('click',e=>{
   else if(d.edit)form({t:'video',v:db.videos.find(v=>v.id===d.edit)});
   else if(d.ren)form({t:'folder',f:db.folders.find(f=>f.id===d.ren)});
   else if(d.del){if(now===d.del)stop();change('Vídeo excluído',()=>db.videos=db.videos.filter(v=>v.id!==d.del))}
-  else if(d.delf){if(db.videos.find(v=>v.id===now)?.folder===d.delf)stop();change('Pasta e vídeos excluídos',()=>{db.folders=db.folders.filter(f=>f.id!==d.delf);db.videos=db.videos.filter(v=>v.folder!==d.delf)})}
+  else if(d.delf){const id=d.delf,up=db.folders.find(f=>f.id===id)?.parent;if(now&&inside(db.videos.find(v=>v.id===now)?.folder,id))stop();
+    change('Pasta e tudo dentro dela excluídos',()=>{const gone=new Set([id,...kids(id).map(f=>f.id)]);db.folders=db.folders.filter(f=>!gone.has(f.id));db.videos=db.videos.filter(v=>!gone.has(v.folder));if(cur===id&&up)cur=up})}
 });
 $('undo').onclick=()=>{if(old){db=JSON.parse(old);save();draw()}$('toast').hidden=true};
 $('add').onclick=()=>form({t:'video'});$('q').oninput=draw;
@@ -334,7 +482,7 @@ const script=src=>new Promise(ok=>{const e=document.createElement('script');e.sr
 async function readSite(){
   if(!await script(DIR+'/pastas.js')||!Array.isArray(window.PASTAS)){failed=['pastas.js'];return}
   window.pasta=(name,text)=>{document.currentScript.got={name:String(name),text:String(text)}};
-  const dirs=[...new Set(window.PASTAS.map(String))],tags=await Promise.all(dirs.map(d=>script(`${DIR}/${encodeURIComponent(d)}/links.js`)));
+  const dirs=[...new Set(window.PASTAS.map(String))].sort((a,b)=>a.split('/').length-b.split('/').length),tags=await Promise.all(dirs.map(d=>script(`${DIR}/${d.split('/').map(encodeURIComponent).join('/')}/links.js`)));
   for(const [i,dir] of dirs.entries()){
     const got=tags[i]?.got;if(!got){failed.push(dir);continue}
     const items=[];
@@ -348,12 +496,28 @@ async function readSite(){
 }
 // Junta os arquivos do site com o que foi mudado neste navegador
 function merge(){
-  const keys=new Set(),seen=new Set(db.seen);
+  const keys=new Set(),seen=new Set(db.seen),byDir=new Map(),tree=window.CATEGORIAS&&typeof window.CATEGORIAS==='object'?window.CATEGORIAS:{};
+  // 1) estrutura de categorias e sub-pastas, mesmo vazias
+  const ix=index(),cats=new Map(db.folders.filter(f=>f.cat).map(f=>[f.cat,f]));
+  const place=(name,key,pid)=>{
+    keys.add(key);let f=cats.get(key)||ix.get(keyOf(name,pid));
+    if(!f){if(seen.has(key))return;f={id:uid(),name,parent:pid};db.folders.push(f);ix.set(keyOf(name,pid),f)}
+    f.cat=key;return f;
+  };
+  for(const [name,subs] of Object.entries(tree)){
+    const k='c:'+norm(name),f=place(name,k);
+    if(f&&Array.isArray(subs))for(const x of subs)place(String(x),k+'>'+norm(x),f.id);
+    else if(Array.isArray(subs))subs.forEach(x=>keys.add(k+'>'+norm(x)));
+  }
+  // 2) links de cada pasta
   for(const g of site){
     const fk=g.dir+'|';keys.add(fk);
-    let f=db.folders.find(f=>f.src===g.dir)||db.folders.find(f=>norm(f.name)===norm(g.name));
+    const parts=g.dir.split('/'),up=parts.length>1?parts[0]:'',P=()=>up?byDir.get(up)?.need(parts[0]):undefined,pid=up?byDir.get(up)?.f()?.id:undefined;
+    if(up&&!byDir.has(up)){failed.push(g.dir+' (falta '+up+' em pastas.js)');continue}
+    let f=db.folders.find(f=>f.src===g.dir)||(up&&!pid?undefined:db.folders.find(f=>(f.parent||'')===(pid||'')&&norm(f.name)===norm(g.name)));
     if(f)f.src=g.dir;
-    const need=()=>{if(!f){f={id:uid(),name:g.name,src:g.dir};db.folders.push(f)}return f.id};
+    const need=()=>{if(!f){f={id:uid(),name:g.name,src:g.dir,parent:P()};db.folders.push(f)}return f.id};
+    byDir.set(g.dir,{need,f:()=>f});
     if(!seen.has(fk))need();
     for(const it of g.items){
       const k=fk+it.url;if(keys.has(k))continue;keys.add(k);
@@ -366,19 +530,25 @@ function merge(){
   if(failed.length)db.seen=[...new Set([...seen,...keys])];
   else{
     db.videos=db.videos.filter(v=>!v.src||keys.has(v.src));
-    db.folders=db.folders.filter(f=>!f.src||keys.has(f.src+'|')||db.videos.some(v=>v.folder===f.id));
+    const used=new Set(db.videos.map(v=>v.folder)),ok=f=>(!f.src&&!f.cat)||keys.has(f.src+'|')||keys.has(f.cat)||used.has(f.id);
+    const keep=new Set(db.folders.filter(ok).flatMap(f=>[f.id,f.parent]));db.folders=db.folders.filter(f=>keep.has(f.id));
     db.seen=[...keys];
   }
 }
 const slug=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'pasta';
+// Só pastas com links viram arquivo; as vazias ficam listadas em CATEGORIAS
 function siteFiles(){
-  const used=new Set(),dirs=[],out=[];
-  for(const f of db.folders){
-    const base=f.src&&slug(f.src)===slug(f.name)?f.src:slug(f.name);let d=base,n=2;while(used.has(d.toLowerCase()))d=base+'-'+n++;used.add(d.toLowerCase());dirs.push(d);
+  const used=new Set(),dirs=[],out=[],tree={},has=new Set(db.videos.map(v=>v.folder)),dirOf=new Map();
+  for(const f of ordered()){
+    if(f.parent)tree[db.folders.find(x=>x.id===f.parent).name].push(f.name);else tree[f.name]=[];
+    if(!has.has(f.id)&&!(!f.parent&&kids(f.id).some(k=>has.has(k.id))))continue;
+    const pre=f.parent?dirOf.get(f.parent)+'/':'',last=(f.src||'').split('/').pop(),base=last&&slug(last)===slug(f.name)?last:slug(f.name);
+    let d=pre+base,n=2;while(used.has(d.toLowerCase()))d=pre+base+'-'+n++;used.add(d.toLowerCase());dirs.push(d);dirOf.set(f.id,d);
     const lines=db.videos.filter(v=>v.folder===f.id).map(v=>v.title.replace(/\s+/g,' ').replace(/`/g,"'").replace(/\$\{/g,'$ {').replace(/\\/g,'/').replace(/^#/,'nº ')+' | '+v.url.replace(/`/g,'%60').replace(/\{/g,'%7B').replace(/\\/g,'/'));
     out.push([`${DIR}/${d}/links.js`,`// Um vídeo por linha:  Nome | link\npasta(${JSON.stringify(f.name)}, String.raw\`\n${lines.join('\n')}\n\`);\n`]);
   }
-  out.unshift([`${DIR}/pastas.js`,`// Lista das subpastas que o site mostra, nesta ordem\nwindow.PASTAS = ${JSON.stringify(dirs,null,2)};\n`]);
+  const cat=Object.entries(tree).map(([k,v])=>`  ${JSON.stringify(k)}: [${v.map(x=>JSON.stringify(x)).join(', ')}]`).join(',\n');
+  out.unshift([`${DIR}/pastas.js`,`// Pastas que têm links.js (sub-pasta: "pasta/sub-pasta")\nwindow.PASTAS = ${JSON.stringify(dirs,null,2)};\n\n// Todas as categorias e suas sub-pastas, mesmo as vazias\nwindow.CATEGORIAS = {\n${cat}\n};\n`]);
   return out;
 }
 function zip(files){
