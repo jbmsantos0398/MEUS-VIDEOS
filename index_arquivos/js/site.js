@@ -14,7 +14,7 @@ const bloqueada = s => !maior && !!s && 'adulto' in s.dataset;
 const idade = document.createElement('div');
 idade.className = 'idade';
 idade.hidden = true;
-idade.innerHTML = '<p>Conteúdo para maiores de 18 anos.</p><button type="button">Tenho 18 anos ou mais</button><button type="button">Voltar</button>';
+idade.innerHTML = '<div class="selo">18</div><h3>Advertência: conteúdo adulto</h3><p>Esta categoria é imprópria para menores de 18 anos. Entre somente se você for maior de idade.</p><button type="button">Tenho 18 anos ou mais</button><button type="button">Voltar</button>';
 principal.append(idade);
 let pedida = '';
 idade.querySelectorAll('button')[0].onclick = () => {
