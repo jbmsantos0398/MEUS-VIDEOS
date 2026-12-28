@@ -1,7 +1,7 @@
 const busca = document.getElementById('busca');
 const principal = document.querySelector('main');
 const secoes = () => [...principal.querySelectorAll('section')];
-const links = () => [...document.querySelectorAll('.menu a')];
+const linksMenu = () => [...document.querySelectorAll('.menu a')];
 const limpar = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 const vazio = document.getElementById('vazio');
@@ -100,7 +100,7 @@ document.addEventListener('video-visto', e => { const i = e.detail?.closest('.it
 function compartilhar(i) {
   const nome = nomeDe(i), v = i.querySelector('[data-video], a[href]');
   const original = v ? v.dataset.video || v.href : '';
-  const noAr = /^https?:$/.test(location.protocol);
+  const noAr = /^https?:$/.test(location.protocol) && location.hostname !== 'localhost';
   const link = noAr ? location.href.split('#')[0] + '#' + chave(i) : /^https?:/.test(original) ? original : '';
   const t = encodeURIComponent(nome), u = encodeURIComponent(link);
   const d = document.createElement('dialog');
@@ -136,50 +136,33 @@ function compartilhar(i) {
   d.showModal();
 }
 
-// Põe um vídeo no destaque
-const destaque = document.querySelector('.destaque');
-function destacar(v) {
-  const assistir = destaque?.querySelector('.assistir'), nova = v.querySelector('img, video')?.cloneNode();
-  if (!assistir || !nova) return;
-  const nome = nomeDe(v.closest('.item'));
-  assistir.dataset.video = v.dataset.video;
-  assistir.dataset.titulo = nome;
-  assistir.dataset.pasta = v.closest('section').querySelector('h2').textContent;
-  destaque.querySelector('h1').textContent = nome;
-  if (nova.localName === 'img') nova.src = nova.src.replace('hqdefault', 'maxresdefault');
-  else { nova.loop = nova.muted = nova.autoplay = true; }
-  nova.addEventListener('error', () => { if (nova.localName === 'img' && nova.src.includes('maxresdefault')) nova.src = nova.src.replace('maxresdefault', 'hqdefault'); });
-  const antiga = destaque.querySelector(':scope > img, :scope > video');
-  antiga ? antiga.replaceWith(nova) : destaque.prepend(nova);
-}
-
 // Abre uma pasta, os favoritos, os vistos ou um vídeo compartilhado. Sem id, volta para o início.
 function mostrar(id) {
   tela = id;
   busca.value = '';
   const lista = { favoritos: ['fav', 'Nenhum favorito ainda. Toque no coração de um vídeo.'], vistos: ['visto', 'Nenhum vídeo visto ainda.'] }[id];
   const video = !lista && id && itens().find(i => chave(i) === id);
-  const alvo = !lista && !video && id && document.getElementById(id);
+  const alvo = !lista && id && (video || document.getElementById(id));
   const pasta = alvo && alvo.closest('section');
-  links().forEach(a => a.classList.toggle('ativo', a.getAttribute('href') === '#' + (lista ? id : pasta ? pasta.id : '')));
+  linksMenu().forEach(a => a.classList.toggle('ativo', a.getAttribute('href') === '#' + (lista ? id : pasta ? pasta.id : '')));
   if (lista) { filtrar(i => tem(lista[0], i), lista[1]); return; }
   document.body.classList.toggle('pasta-aberta', !!pasta);
   document.body.classList.remove('buscando');
-  secoes().forEach(s => { s.hidden = !!pasta && s !== pasta; });
+  // sem pasta escolhida, a página inicial mostra só os nomes das categorias
+  secoes().forEach(s => { s.hidden = s !== pasta; });
   principal.querySelectorAll('.item, .sub, .atalhos').forEach(x => { x.hidden = false; });
-  vazio.hidden = true;
+  vazio.textContent = 'Esta pasta ainda não tem links.';
+  vazio.hidden = !pasta || !!pasta.querySelector('.item');
   const v = video && video.querySelector('[data-video]');
-  if (v) { destacar(v); window.playerFixo?.escolher(v); }
-  if (alvo && alvo !== pasta) alvo.scrollIntoView();
-  else if (video && !v) video.scrollIntoView({ block: 'center' });
+  if (v) window.playerFixo?.escolher(v);
+  if (alvo && alvo !== pasta) alvo.scrollIntoView({ block: video ? 'center' : 'start' });
   else scrollTo({ top: 0, behavior: 'instant' });
 }
 
 document.addEventListener('click', e => {
-  const abrir = e.target.closest('.abrir-pasta');
-  const a = e.target.closest('.menu a, .atalhos a, a.marca');
-  if (!abrir && !a) return;
-  const href = abrir ? '#' + abrir.closest('section').id : a.getAttribute('href');
+  const a = e.target.closest('.menu a, .categorias a, .atalhos a, a.marca');
+  if (!a) return;
+  const href = a.getAttribute('href');
   if (href[0] !== '#') return;
   e.preventDefault();
   try { history.pushState(null, '', href); } catch {}
@@ -192,28 +175,9 @@ busca.addEventListener('input', () => {
   const q = limpar(busca.value.trim());
   if (!q) return mostrar('');
   tela = '';
-  links().forEach(a => a.classList.remove('ativo'));
+  linksMenu().forEach(a => a.classList.remove('ativo'));
   filtrar((i, s) => limpar(nomeDe(i) + ' ' + i.textContent + ' ' + (s.querySelector('h2')?.textContent || '') + ' ' + (i.closest('.sub')?.querySelector('.titulo')?.textContent || '')).includes(q), 'Nada encontrado.');
   scrollTo({ top: 0, behavior: 'instant' });
-});
-
-// Capa grande do YouTube; se não existir, usa a menor
-const capa = destaque && destaque.querySelector('img');
-if (capa) {
-  const menor = () => { if (capa.src.includes('maxresdefault') && (!capa.complete || capa.naturalWidth < 200)) capa.src = capa.src.replace('maxresdefault', 'hqdefault'); };
-  capa.addEventListener('error', menor);
-  capa.addEventListener('load', menor);
-  if (capa.complete) menor();
-}
-
-// Sorteia outro vídeo para o destaque
-destaque?.querySelector('.sortear')?.addEventListener('click', () => {
-  const assistir = destaque.querySelector('.assistir');
-  const outros = [...principal.querySelectorAll('.item [data-video]')].filter(v => v.dataset.video !== assistir.dataset.video);
-  const v = outros[Math.floor(Math.random() * outros.length)];
-  if (!v) return;
-  destacar(v);
-  window.playerFixo?.atual || window.playerFixo?.escolher(v);
 });
 
 // Foto ampliada
