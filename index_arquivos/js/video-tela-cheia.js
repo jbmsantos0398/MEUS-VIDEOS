@@ -23,7 +23,16 @@
     .quadro > .janela { position: absolute; top: 0; left: 0; right: 0; z-index: 1; display: flex; justify-content: flex-end; }
     .quadro button { min-height: 44px; padding: 0 16px; border: 0; background: none; color: #fff; font: 600 15px sans-serif; font-family: inherit; cursor: pointer; }
     .quadro button:hover { background: #3a3a44; }
-    .quadro.tela-video { padding-top: 48px; background: #000; }
+    .quadro .youtube { margin-right: auto; padding: 0 14px; color: #fff; font-size: 14px; line-height: 44px; }
+    .quadro:not(.tela-video) .youtube { font-size: 13px; padding: 0 10px; }
+    .quadro:not(.tela-video) button { padding: 0 10px; }
+    .quadro.tela-video { padding-top: 0; background: #000; }
+    .quadro.tela-video > .janela { top: 60px; left: 50%; right: auto; width: max-content; max-width: 100%; transform: translateX(-50%); }
+    .quadro.tela-video > .janela > * { background: #000b; border-radius: 8px; margin-left: 8px; transition: opacity .3s; }
+    .quadro.tela-video > .janela > :first-child { margin-left: 0; }
+    .quadro.tela-video > .janela > .youtube { line-height: 48px; }
+    .quadro.tela-video.quieto > .janela:not(:hover):not(:focus-within) > * { opacity: 0; }
+    .quadro.tela-video.quieto > .janela:not(:hover):not(:focus-within) > .fechar { opacity: .35; }
     .quadro.tela-video button { min-height: 48px; }
     .quadro .som { margin-right: auto; background: #fff; color: #101014; }
     .quadro.tela-video { inset: 0; width: 100%; height: 100%; z-index: 99999; border-radius: 0; }
@@ -53,21 +62,20 @@
   botao('Vídeo anterior', icone('M6 5h3v14H6zM20 5v14L9 12z'), () => pular(-1));
   const tocar = botao('Tocar', PLAY, alternar, 'tocar');
   botao('Próximo vídeo', icone('M15 5h3v14h-3zM4 5v14l11-7z'), () => pular(1));
-  botao('Tela cheia', icone('M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z'), () => quadro ? expandir() : atual && abrir(atual));
+  botao('Tela cheia', icone('M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z'), () => quadro ? expandir() : alternar());
   document.body.append(barra);
 
   let atual, quadro, midia, tocando = false, avisado = false;
+  const noAr = /^https?:$/.test(location.protocol);
   const avisar = nome => document.dispatchEvent(new CustomEvent(nome, { detail: atual }));
   // Conta como visto ao passar de 90% do vídeo
   const progresso = (t, total) => { if (!avisado && total > 0 && t / total > 0.9) { avisado = true; avisar('video-visto'); } };
   window.playerFixo = { barra, botao, abrir: a => abrir(a), escolher: a => escolher(a), get atual() { return atual; } };
 
   const endereco = a => a.dataset.video || a.getAttribute('href') || '';
-  const lista = () => [...((atual && atual.closest('section')) || document).querySelectorAll('.item [data-video], .abrir-video[data-video]')];
+  const lista = () => [...((atual && atual.closest('section')) || document.querySelector('.pasta-aberta section:not([hidden])') || document).querySelectorAll('.item [data-video], .abrir-video[data-video]')];
 
   function escolher(a) {
-    // o destaque usa o mesmo vídeo que está na pasta, para anterior e próximo funcionarem
-    if (!a.closest('.item')) a = [...document.querySelectorAll('.item [data-video]')].find(v => v.dataset.video === a.dataset.video) || a;
     atual = a;
     const nome = a.dataset.titulo || a.closest('.item')?.querySelector('h3')?.textContent || (a.getAttribute('aria-label') || a.textContent).replace(/^Assistir(: | ao )/, '');
     barra.querySelector('strong').textContent = nome.trim() || 'Vídeo';
@@ -90,23 +98,44 @@
   const mandar = f => midia.contentWindow.postMessage(JSON.stringify({ event: 'command', func: f, args: [] }), '*');
 
   function alternar() {
-    if (!midia) { if (atual) abrir(atual); return; }
-    if (midia.localName === 'video') { midia.paused ? midia.play() : midia.pause(); return; }
+    if (!midia) { const a = atual || lista()[0]; if (a) abrir(a); return; }
+    if (midia.localName === 'video') { if (midia.paused) { expandir(); midia.play().catch(() => {}); } else midia.pause(); return; }
+    if (!tocando) expandir();
     mandar(tocando ? 'pauseVideo' : 'playVideo');
-    estado(!tocando);
   }
 
-  function pular(n) {
+  // manter: na passagem automática, continua do tamanho em que estava
+  function pular(n, manter) {
     const l = lista();
     if (!l.length) return;
-    const i = l.indexOf(atual);
-    abrir(l[(i + n + l.length) % l.length], false, quadro && !quadro.classList.contains('tela-video'));
+    const i = l.indexOf(atual), novo = i < 0 ? l[0] : l[(i + n + l.length) % l.length];
+    if (!noAr && youtube(endereco(novo))) return escolher(novo);
+    abrir(novo, false, manter && quadro && !quadro.classList.contains('tela-video'));
   }
 
+  // Os botões de cima somem depois de 3 segundos e voltam ao mexer no alto da tela
+  let espera;
+  function acordar() {
+    if (!quadro) return;
+    quadro.classList.remove('quieto');
+    clearTimeout(espera);
+    espera = setTimeout(() => quadro?.classList.add('quieto'), 3000);
+  }
+  document.addEventListener('mousemove', acordar);
+  document.addEventListener('touchstart', acordar, { passive: true });
+
   function expandir() {
+    acordar();
     quadro.classList.add('tela-video');
     quadro.querySelector('.tamanho').textContent = 'Diminuir';
-    if (quadro.requestFullscreen) quadro.requestFullscreen().catch(() => {});
+    if (quadro.requestFullscreen) {
+      quadro.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+    } else if (quadro.webkitRequestFullscreen) quadro.webkitRequestFullscreen();
+    else if (midia?.webkitEnterFullscreen) {
+      // iPhone: usa a tela cheia do próprio vídeo
+      const v = midia;
+      v.readyState ? v.webkitEnterFullscreen() : v.addEventListener('loadedmetadata', () => { try { v.webkitEnterFullscreen(); } catch {} }, { once: true });
+    }
   }
   // Sai da tela cheia e continua tocando no canto
   function reduzir() {
@@ -124,10 +153,23 @@
     estado(false);
   }
 
+  function avisoLocal(id) {
+    const d = document.createElement('dialog');
+    d.className = 'compartilhar';
+    d.innerHTML = '<h2>Abra pelo ABRIR SITE</h2><button type="button" class="x" aria-label="Fechar">✕</button><p>O YouTube só toca aqui dentro quando o site é aberto pelo arquivo <b>ABRIR SITE</b>, que está na mesma pasta do index.html. Feche esta página e dê dois cliques nele.</p><a target="_blank" rel="noopener">Assistir no YouTube desta vez</a>';
+    d.querySelector('a').href = 'https://www.youtube.com/watch?v=' + id;
+    d.querySelector('.x').onclick = () => d.close();
+    d.onclose = () => d.remove();
+    document.body.append(d);
+    d.showModal();
+  }
+
   function abrir(a, semSom, pequeno) {
     const url = endereco(a), id = youtube(url);
     if (!url) return;
     escolher(a);
+    // O YouTube recusa tocar em página aberta direto do computador (erro 153).
+    if (id && !noAr) { fechar(); avisoLocal(id); return; }
     if (!quadro) {
       quadro = document.createElement('div');
       const faixa = document.createElement('div');
@@ -147,7 +189,7 @@
     }
     if (midia) midia.remove();
     duracao = 0;
-    quadro.querySelector('.som')?.remove();
+    quadro.querySelectorAll('.som, .youtube').forEach(x => x.remove());
     midia = document.createElement(id ? 'iframe' : 'video');
     if (id) {
       midia.allow = 'autoplay; fullscreen; encrypted-media';
@@ -155,8 +197,20 @@
       midia.referrerPolicy = 'strict-origin-when-cross-origin';
       midia.src = 'https://www.youtube.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0&enablejsapi=1' + (semSom ? '&mute=1' : '');
       const este = midia;
-      midia.onload = () => este.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*');
-      estado(true);
+      // repete o pedido até o YouTube responder; ele passa a informar se está tocando
+      respondeu = false;
+      estado(false);
+      const pedir = setInterval(() => {
+        if (respondeu || midia !== este) return clearInterval(pedir);
+        este.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
+      }, 300);
+      const l = document.createElement('a');
+      l.className = 'youtube';
+      l.href = 'https://www.youtube.com/watch?v=' + id;
+      l.target = '_blank';
+      l.rel = 'noopener';
+      l.textContent = 'Abrir no YouTube';
+      quadro.querySelector('.janela').prepend(l);
     } else {
       const v = midia;
       v.controls = v.autoplay = v.playsInline = true;
@@ -175,7 +229,7 @@
       s.textContent = 'Tela cheia com som';
       s.onclick = () => {
         s.remove();
-        if (id) { mandar('unMute'); mandar('playVideo'); } else { midia.muted = false; midia.play(); }
+        if (id) { mandar('unMute'); mandar('playVideo'); } else { midia.muted = false; midia.play().catch(() => {}); }
         expandir();
       };
       quadro.querySelector('.janela').prepend(s);
@@ -185,31 +239,32 @@
     if (!id) midia.play().catch(e => { if (e.name === 'NotAllowedError') { midia.muted = true; midia.play().catch(() => {}); } });
   }
 
-  let duracao = 0;
+  let duracao = 0, respondeu = false;
   // Quando um vídeo acaba, toca o próximo da pasta
   function seguir() {
     estado(false);
     if (!avisado) { avisado = true; avisar('video-visto'); }
     const l = lista(), i = l.indexOf(atual);
-    if (i >= 0 && i < l.length - 1) pular(1);
+    if (i >= 0 && i < l.length - 1) pular(1, true);
   }
   addEventListener('message', e => {
     if (!midia || e.source !== midia.contentWindow || typeof e.data !== 'string') return;
     let d;
     try { d = JSON.parse(e.data); } catch { return; }
+    respondeu = true;
     const p = d.event === 'onStateChange' ? d.info : d.info && d.info.playerState;
     if (d.info && d.info.duration) duracao = d.info.duration;
     if (d.info && d.info.currentTime) progresso(d.info.currentTime, duracao);
-    if (p === 1) estado(true);
-    if (p === 2) estado(false);
     if (p === 0 && tocando) seguir();
+    else if (p === 1 || p === 3) estado(true);
+    else if (typeof p === 'number') estado(false);
   });
 
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) reduzir(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') reduzir(); });
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-video], a[href]');
-    if (!a) return;
+    if (!a || a.closest('.quadro, dialog')) return;
     const url = endereco(a);
     if (!a.hasAttribute('data-video') && !youtube(url) && !/\.(mp4|webm|mov|m4v|ogv)([?#]|$)/i.test(url)) return;
     e.preventDefault();
@@ -218,9 +273,14 @@
 
   let iniciou = false;
   function auto() {
-    const a = document.querySelector('[data-auto][data-video]'), p = document.querySelector('.assistir[data-video]') || document.querySelector('.item [data-video]');
+    const a = document.querySelector('[data-auto][data-video]'), p = document.body.hasAttribute('data-player');
     if (a && !iniciou) { iniciou = true; abrir(a, true); }
-    else if (p && !atual && document.body.hasAttribute('data-player')) escolher(p);
+    else if (p && !atual) {
+      barra.querySelector('strong').textContent = 'Nenhum vídeo escolhido';
+      barra.querySelector('img').style.visibility = 'hidden';
+      barra.hidden = false;
+      document.body.style.paddingBottom = '92px';
+    }
   }
   if (document.readyState === 'complete') auto(); else addEventListener('load', auto);
   addEventListener('midia-pronta', auto);
