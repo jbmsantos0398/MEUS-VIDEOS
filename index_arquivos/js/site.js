@@ -60,8 +60,6 @@ function pintar() {
     const a = document.querySelector('.menu a[href="#' + h + '"]'), n = itens().filter(i => tem(t, i)).length;
     if (a) n ? a.dataset.n = n : delete a.dataset.n;
   }
-  const i = itemAtual();
-  if (favBarra && i) favBarra.setAttribute('aria-pressed', tem('fav', i));
 }
 
 itens().forEach(i => {
@@ -84,16 +82,6 @@ itens().forEach(i => {
   i.append(d);
 });
 
-// Botões extras na barra do player
-let favBarra;
-const itemAtual = () => window.playerFixo?.atual?.closest('.item');
-addEventListener('DOMContentLoaded', () => {
-  if (!window.playerFixo) return;
-  favBarra = playerFixo.botao('Favoritar', CORACAO, () => itemAtual() && marcar('fav', itemAtual()), 'extra');
-  playerFixo.botao('Compartilhar', ENVIAR, () => itemAtual() && compartilhar(itemAtual()), 'extra');
-  pintar();
-});
-document.addEventListener('video-atual', pintar);
 document.addEventListener('video-visto', e => { const i = e.detail?.closest('.item'); if (i) marcar('visto', i, true); });
 
 // Janela de compartilhar
@@ -153,8 +141,6 @@ function mostrar(id) {
   principal.querySelectorAll('.item, .sub, .atalhos').forEach(x => { x.hidden = false; });
   vazio.textContent = 'Esta pasta ainda não tem links.';
   vazio.hidden = !pasta || !!pasta.querySelector('.item');
-  const v = video && video.querySelector('[data-video]');
-  if (v) window.playerFixo?.escolher(v);
   if (alvo && alvo !== pasta) alvo.scrollIntoView({ block: video ? 'center' : 'start' });
   else scrollTo({ top: 0, behavior: 'instant' });
 }
