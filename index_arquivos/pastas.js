@@ -38,6 +38,7 @@ const PASTAS = [
   "Super-heróis",
   "Suspense",
   "Terror",
+  "Tv",
   "Vídeos",
 
 
