@@ -8,8 +8,8 @@
     .abrir-video::after { content: ''; position: absolute; border-radius: 50%; background: #000b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 7v10l8-5z'/%3E%3C/svg%3E"); }
     .tela-video { position: fixed; inset: 0; z-index: 99999; background: #000; color: #fff; }
     .tela-video > video, .tela-video > iframe { width: 100%; height: 100%; border: 0; display: block; object-fit: contain; }
-    .tela-video > .fechar { position: absolute; z-index: 1; top: 60px; left: 50%; transform: translateX(-50%); width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: #000b; color: #fff; font: 600 16px sans-serif; font-family: inherit; cursor: pointer; transition: opacity .3s; }
-    .tela-video.quieto > .fechar:not(:hover):not(:focus-visible) { opacity: .35; }
+    .tela-video > .adulto { position: absolute; z-index: 1; top: 60px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 8px; background: #000d; font-size: 17px; font-weight: 600; pointer-events: none; }
+    .tela-video > .adulto b { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 6px; background: #d41414; font-size: 20px; }
     .tela-video > .recado { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; font-size: 20px; }
     .tela-video > .recado a { color: #fff; }`;
   document.head.append(css);
@@ -18,7 +18,7 @@
   const youtube = u => (/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/.exec(u) || [])[1];
   const endereco = a => a.dataset.video || a.getAttribute('href') || '';
 
-  let atual, tela, midia, avisado, duracao, respondeu, espera;
+  let atual, tela, midia, avisado, duracao, respondeu, naPilha = false, ignorar = false;
 
   // Conta como visto ao passar de 90% do vídeo
   function visto() {
@@ -32,18 +32,10 @@
     if (!tela) return;
     const t = tela;
     tela = midia = null;
-    clearTimeout(espera);
     t.remove();
+    if (naPilha) { naPilha = false; ignorar = true; history.back(); }
     if (document.fullscreenElement) document.exitFullscreen();
     atual?.focus({ preventScroll: true });
-  }
-
-  // O botão ✕ fica apagado depois de 3 segundos
-  function acordar() {
-    if (!tela) return;
-    tela.classList.remove('quieto');
-    clearTimeout(espera);
-    espera = setTimeout(() => tela?.classList.add('quieto'), 3000);
   }
 
   function telaCheia() {
@@ -68,14 +60,9 @@
     if (!tela) {
       tela = document.createElement('div');
       tela.className = 'tela-video';
-      const x = document.createElement('button');
-      x.type = 'button';
-      x.className = 'fechar';
-      x.textContent = '✕';
-      x.setAttribute('aria-label', 'Fechar');
-      x.onclick = fechar;
-      tela.append(x);
       document.body.append(tela);
+      // assim o botão ou gesto de voltar fecha o vídeo
+      try { history.pushState(null, '', location.href); naPilha = true; } catch {}
     }
     midia?.remove();
     tela.querySelector('.recado')?.remove();
@@ -85,8 +72,9 @@
       // O YouTube recusa tocar em página aberta direto do computador (erro 153)
       const r = document.createElement('div');
       r.className = 'recado';
-      r.innerHTML = '<div>Para este vídeo tocar aqui, abra o site pelo arquivo <b>ABRIR SITE</b>.</div><a target="_blank" rel="noopener">Assistir no YouTube</a>';
+      r.innerHTML = '<div>Para este vídeo tocar aqui, abra o site pelo arquivo <b>ABRIR SITE</b>.</div><a target="_blank" rel="noopener">Assistir no YouTube</a><a href="#">Voltar</a>';
       r.querySelector('a').href = 'https://www.youtube.com/watch?v=' + id;
+      r.lastChild.onclick = e => { e.preventDefault(); fechar(); };
       tela.prepend(r);
     } else if (id) {
       const f = midia = document.createElement('iframe');
@@ -109,8 +97,16 @@
       tela.prepend(v);
       v.play().catch(e => { if (e.name === 'NotAllowedError') { v.muted = true; v.play().catch(() => {}); } });
     }
+    // Advertência nos primeiros segundos dos vídeos adultos
+    tela.querySelector('.adulto')?.remove();
+    if (a.closest('[data-adulto]')) {
+      const d = document.createElement('div');
+      d.className = 'adulto';
+      d.innerHTML = '<b>18</b><span>Conteúdo adulto. Impróprio para menores de 18 anos.</span>';
+      tela.append(d);
+      setTimeout(() => d.remove(), 6000);
+    }
     telaCheia();
-    acordar();
   }
 
   // Quando um vídeo termina, toca o próximo da pasta; no último, fecha
@@ -130,8 +126,13 @@
     if (d.event === 'onStateChange' && d.info === 0) seguir();
   });
 
-  document.addEventListener('mousemove', acordar);
-  document.addEventListener('touchstart', acordar, { passive: true });
+  addEventListener('popstate', e => {
+    // voltar com o vídeo aberto só fecha o vídeo; a página de trás fica como estava
+    if (!tela && !ignorar) return;
+    e.stopImmediatePropagation();
+    ignorar = false;
+    if (tela) { naPilha = false; fechar(); }
+  }, true);
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) fechar(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
   document.addEventListener('click', e => {
