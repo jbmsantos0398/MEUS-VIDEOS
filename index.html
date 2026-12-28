@@ -1,29 +1,139 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SANTOS VIP ONLINE</title>
-<meta name="description" content="Filmes e séries clássicos em domínio público, organizados em pastas por categoria.">
-<link rel="stylesheet" href="index_arquivos/css/estilo.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meus filmes</title>
+  <link rel="stylesheet" href="index_arquivos/css/site.css">
 </head>
-<body>
-<header>
-  <a class="marca" href="#/">Santos VIP Online</a>
-  <nav aria-label="Principal">
-    <a href="#/filmes">Filmes</a>
-    <a href="#/series">Séries</a>
-    <a href="#/favoritos">Favoritos</a>
-    <a href="#/vistos">Vistos</a>
-  </nav>
-  <input id="busca" type="search" placeholder="Pesquisar em todo o site" aria-label="Pesquisar em todo o site" enterkeyhint="search" autocomplete="off">
-</header>
-<main id="tela" tabindex="-1"><noscript><p class="vazio">Ative o JavaScript para ver o catálogo.</p></noscript></main>
-<footer>
-  <p class="marca">Santos VIP Online</p>
-  <p>Clássicos do cinema em domínio público. Os vídeos são exibidos pelo player do YouTube e pertencem aos canais que os publicaram.</p>
-</footer>
-<script src="index_arquivos/pastas.js"></script>
-<script src="index_arquivos/js/app.js"></script>
+<body data-player>
+  <header class="topo">
+    <a class="marca" href="#">Meus filmes</a>
+    <input id="busca" type="search" placeholder="Buscar" aria-label="Buscar no site">
+    <nav class="menu">
+      <a href="#" class="ativo">Início</a>
+      <a href="#favoritos">Favoritos</a>
+      <a href="#vistos">Vistos</a>
+      <hr>
+      <a href="#pasta-1">Ação</a>
+      <a href="#pasta-2">Animação</a>
+      <a href="#pasta-3">Comédia</a>
+      <a href="#pasta-4">Fantasia</a>
+      <a href="#pasta-5">Ficção científica</a>
+      <a href="#pasta-6">Terror</a>
+    </nav>
+  </header>
+
+  <div class="destaque">
+    <img src="https://i.ytimg.com/vi/UXqq0ZvbOnk/maxresdefault.jpg" alt="">
+    <div>
+      <h1>Charge</h1>
+      <button type="button" class="assistir" data-video="https://www.youtube.com/watch?v=UXqq0ZvbOnk" data-titulo="Charge" data-pasta="Ação">Assistir</button>
+      <button type="button" class="sortear">Sortear outro</button>
+    </div>
+  </div>
+
+  <main>
+    <section id="pasta-1">
+      <h2>Ação</h2>
+      <button type="button" class="abrir-pasta">Abrir pasta</button>
+      <div class="grade">
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=mN0zPOpADL4" aria-label="Assistir: Agent 327: Operation Barbershop"><img src="https://i.ytimg.com/vi/mN0zPOpADL4/hqdefault.jpg" alt="Agent 327: Operation Barbershop"></button>
+        <h3>Agent 327: Operation Barbershop</h3>
+      </article>
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=UXqq0ZvbOnk" aria-label="Assistir: Charge"><img src="https://i.ytimg.com/vi/UXqq0ZvbOnk/hqdefault.jpg" alt="Charge"></button>
+        <h3>Charge</h3>
+      </article>
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=pKmSdY56VtY" aria-label="Assistir: Hero"><img src="https://i.ytimg.com/vi/pKmSdY56VtY/hqdefault.jpg" alt="Hero"></button>
+        <h3>Hero</h3>
+      </article>
+      </div>
+    </section>
+    <section id="pasta-2">
+      <h2>Animação</h2>
+      <button type="button" class="abrir-pasta">Abrir pasta</button>
+      <div class="grade">
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=aqz-KE-bpKQ" aria-label="Assistir: Big Buck Bunny"><img src="https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg" alt="Big Buck Bunny"></button>
+        <h3>Big Buck Bunny</h3>
+      </article>
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=lqiN98z6Dak" aria-label="Assistir: Glass Half"><img src="https://i.ytimg.com/vi/lqiN98z6Dak/hqdefault.jpg" alt="Glass Half"></button>
+        <h3>Glass Half</h3>
+      </article>
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=PVGeM40dABA" aria-label="Assistir: Coffee Run"><img src="https://i.ytimg.com/vi/PVGeM40dABA/hqdefault.jpg" alt="Coffee Run"></button>
+        <h3>Coffee Run</h3>
+      </article>
+      </div>
+    </section>
+    <section id="pasta-3">
+      <h2>Comédia</h2>
+      <button type="button" class="abrir-pasta">Abrir pasta</button>
+      <div class="grade">
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=Z4C82eyhwgU" aria-label="Assistir: Caminandes 2: Gran Dillama"><img src="https://i.ytimg.com/vi/Z4C82eyhwgU/hqdefault.jpg" alt="Caminandes 2: Gran Dillama"></button>
+        <h3>Caminandes 2: Gran Dillama</h3>
+      </article>
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=SkVqJ1SGeL0" aria-label="Assistir: Caminandes 3: Llamigos"><img src="https://i.ytimg.com/vi/SkVqJ1SGeL0/hqdefault.jpg" alt="Caminandes 3: Llamigos"></button>
+        <h3>Caminandes 3: Llamigos</h3>
+      </article>
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=u9lj-c29dxI" aria-label="Assistir: Wing It!"><img src="https://i.ytimg.com/vi/u9lj-c29dxI/hqdefault.jpg" alt="Wing It!"></button>
+        <h3>Wing It!</h3>
+      </article>
+      </div>
+    </section>
+    <section id="pasta-4">
+      <h2>Fantasia</h2>
+      <button type="button" class="abrir-pasta">Abrir pasta</button>
+      <div class="grade">
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=eRsGyueVLvQ" aria-label="Assistir: Sintel"><img src="https://i.ytimg.com/vi/eRsGyueVLvQ/hqdefault.jpg" alt="Sintel"></button>
+        <h3>Sintel</h3>
+      </article>
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=WhWc3b3KhnY" aria-label="Assistir: Spring"><img src="https://i.ytimg.com/vi/WhWc3b3KhnY/hqdefault.jpg" alt="Spring"></button>
+        <h3>Spring</h3>
+      </article>
+      </div>
+    </section>
+    <section id="pasta-5">
+      <h2>Ficção científica</h2>
+      <button type="button" class="abrir-pasta">Abrir pasta</button>
+      <div class="grade">
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=R6MlUcmOul8" aria-label="Assistir: Tears of Steel"><img src="https://i.ytimg.com/vi/R6MlUcmOul8/hqdefault.jpg" alt="Tears of Steel"></button>
+        <h3>Tears of Steel</h3>
+      </article>
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=TLkA0RELQ1g" aria-label="Assistir: Elephants Dream"><img src="https://i.ytimg.com/vi/TLkA0RELQ1g/hqdefault.jpg" alt="Elephants Dream"></button>
+        <h3>Elephants Dream</h3>
+      </article>
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=Y-rmzh0PI3c" aria-label="Assistir: Cosmos Laundromat"><img src="https://i.ytimg.com/vi/Y-rmzh0PI3c/hqdefault.jpg" alt="Cosmos Laundromat"></button>
+        <h3>Cosmos Laundromat</h3>
+      </article>
+      </div>
+    </section>
+    <section id="pasta-6">
+      <h2>Terror</h2>
+      <button type="button" class="abrir-pasta">Abrir pasta</button>
+      <div class="grade">
+      <article class="item">
+        <button type="button" class="abrir-video" data-video="https://www.youtube.com/watch?v=_cMxraX_5RE" aria-label="Assistir: Sprite Fright"><img src="https://i.ytimg.com/vi/_cMxraX_5RE/hqdefault.jpg" alt="Sprite Fright"></button>
+        <h3>Sprite Fright</h3>
+      </article>
+      </div>
+    </section>
+    <p id="vazio" hidden>Nada encontrado.</p>
+  </main>
+
+  <script src="index_arquivos/js/site.js"></script>
+  <script src="index_arquivos/js/video-tela-cheia.js"></script>
 </body>
 </html>
