@@ -28,7 +28,17 @@
   // Tela inicial: só os nomes das categorias
   const inicio = el('nav', { className: 'categorias' });
   inicio.setAttribute('aria-label', 'Categorias');
-  principal.prepend(inicio);
+  // Relógio e data, no horário do aparelho de quem visita
+  const hora = el('time', { className: 'hora' }), data = el('div', { className: 'data' });
+  principal.prepend(el('div', { className: 'relogio' }, hora, data), inicio);
+  const acertar = () => {
+    const agora = new Date();
+    hora.textContent = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const d = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    data.textContent = d[0].toUpperCase() + d.slice(1);
+    setTimeout(acertar, 1000 - agora.getMilliseconds());
+  };
+  acertar();
   PASTAS.forEach((p, n) => {
     const [raiz, ...resto] = p.split('/');
     if (!secoes.has(raiz)) {
