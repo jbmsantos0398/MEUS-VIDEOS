@@ -33,6 +33,7 @@
     const [raiz, ...resto] = p.split('/');
     if (!secoes.has(raiz)) {
       const s = el('section', { id: 'pasta-' + (secoes.size + 1), hidden: true }, el('h2', { textContent: raiz }));
+      if (typeof ADULTAS !== 'undefined' && ADULTAS.includes(raiz)) s.dataset.adulto = '';
       secoes.set(raiz, s);
       principal.insertBefore(s, document.getElementById('vazio'));
       menu.append(el('a', { href: '#' + s.id, textContent: raiz }));
