@@ -4,26 +4,44 @@
 const PASTAS = [
   "Ação",
   "Animação",
-  "Casos criminais",
+  "Anime",
+  "Aventura",
+  "Biografia",
+  "Clássicos",
   "Comédia",
+  "Comédia romântica",
+  "Crime",
+  "Curtas",
+  "Desenhos",
+  "Documentário",
+  "Doramas",
+  "Drama",
+  "Esportes",
+  "Família",
   "Fantasia",
+  "Faroeste",
   "Ficção científica",
+  "Guerra",
+  "História",
+  "Infantil",
+  "Mistério",
+  "Musical",
+  "Nacional",
+  "Novelas",
+  "Policial",
+  "Reality show",
+  "Religioso",
+  "Romance",
+  "Séries",
+  "Shows",
+  "Super-heróis",
+  "Suspense",
   "Terror",
-  "Tv",
-  "Vídeos",
-  "Vídeos curtos"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  "Adultos",
 ];
+
+// Categorias que pedem confirmação de 18 anos
+const ADULTAS = ["Adultos"];
+
+// Quantos vídeos aparecem em cada página de uma pasta
+const POR_PAGINA = 12;
