@@ -4,6 +4,7 @@
 const PASTAS = [
   "Ação",
   "Animação",
+  "Casos criminais",
   "Comédia",
   "Fantasia",
   "Ficção científica",
