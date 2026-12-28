@@ -7,6 +7,44 @@
   };
   const youtube = u => (/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/.exec(u) || [])[1];
 
+  // Coloca cada filme em todas as categorias dele
+  const limpo = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const ehAdulta = p => typeof ADULTAS !== 'undefined' && ADULTAS.includes(p.split('/')[0]);
+  for (const p of PASTAS) {
+    for (const f of [...CONTEUDO.get(p)]) {
+      for (const c of f.categorias) {
+        const destino = PASTAS.find(x => limpo(x) === limpo(c));
+        if (!destino) console.warn('Categoria não encontrada em pastas.js: ' + c + ' (' + f.nome + ')');
+        else if (!CONTEUDO.get(destino).some(x => x.url === f.url)) CONTEUDO.get(destino).push(f);
+      }
+    }
+  }
+  // Filme adulto fica só na categoria adulta
+  const adultos = new Set(PASTAS.filter(ehAdulta).flatMap(p => CONTEUDO.get(p).map(f => f.url)));
+  for (const p of PASTAS) if (!ehAdulta(p)) CONTEUDO.set(p, CONTEUDO.get(p).filter(f => !adultos.has(f.url)));
+
+  // Um código por filme, igual em todas as categorias: serve para favoritos, vistos e links
+  const onde = new Map(), codigos = new Map(), usados = new Set();
+  for (const p of PASTAS) for (const f of CONTEUDO.get(p)) {
+    const raiz = p.split('/')[0];
+    if (!onde.has(f.url)) {
+      onde.set(f.url, new Set());
+      const c = 'video-' + (limpo(f.nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'filme');
+      let u = c;
+      for (let n = 2; usados.has(u); n++) u = c + '-' + n;
+      usados.add(u);
+      codigos.set(f.url, u);
+    }
+    onde.get(f.url).add(raiz);
+  }
+  const raizes = [...new Set(PASTAS.map(p => p.split('/')[0]))];
+  // Nomes das categorias embaixo da capa, quando o filme tem mais de uma
+  function etiquetas(url) {
+    const l = [...onde.get(url)];
+    if (l.length < 2) return [];
+    return [el('div', { className: 'cats' }, ...l.map(r => el('a', { href: '#pasta-' + (raizes.indexOf(r) + 1), textContent: r })))];
+  }
+
   function item({ nome, url }) {
     const caminho = url.split(/[?#]/)[0], id = youtube(url);
     let c;
@@ -21,7 +59,9 @@
     } else {
       c = el('a', { className: 'arquivo', href: url, target: '_blank', rel: 'noopener' }, 'Abrir link');
     }
-    return el('article', { className: 'item' }, c, el('h3', { textContent: nome }));
+    const a = el('article', { className: 'item' }, c, el('h3', { textContent: nome }), ...etiquetas(url));
+    a.dataset.chave = codigos.get(url);
+    return a;
   }
 
   const principal = document.querySelector('main'), menu = document.querySelector('.menu'), secoes = new Map();
@@ -39,6 +79,25 @@
     setTimeout(acertar, 1000 - agora.getMilliseconds());
   };
   acertar();
+  // Capas de filmes na tela inicial: um de cada categoria por vez, sem repetir
+  function vitrine() {
+    const filas = PASTAS.filter(p => !ehAdulta(p)).map(p => [...CONTEUDO.get(p)]), vistos = new Set(), capas = [];
+    while (capas.length < 24 && filas.some(f => f.length)) {
+      for (const fila of filas) {
+        const f = fila.shift();
+        if (!f || vistos.has(f.url) || capas.length >= 24) continue;
+        const original = principal.querySelector('.item[data-chave="' + codigos.get(f.url) + '"] .abrir-video');
+        if (!original) continue;
+        vistos.add(f.url);
+        const b = el('button', { type: 'button', className: 'abrir-video' }, original.firstElementChild.cloneNode());
+        b.setAttribute('aria-label', 'Assistir: ' + f.nome);
+        b.onclick = () => original.click();
+        capas.push(el('div', { className: 'capa' }, b, el('h3', { textContent: f.nome }), ...etiquetas(f.url)));
+      }
+    }
+    if (capas.length) inicio.before(el('div', { className: 'vitrine' }, ...capas));
+  }
+
   PASTAS.forEach((p, n) => {
     const [raiz, ...resto] = p.split('/');
     if (!secoes.has(raiz)) {
@@ -57,4 +116,5 @@
     atalhos.append(el('a', { href: '#' + id, textContent: nome }));
     s.append(el('div', { className: 'sub', id }, el('h3', { className: 'titulo', textContent: nome }), grade));
   });
+  vitrine();
 }
