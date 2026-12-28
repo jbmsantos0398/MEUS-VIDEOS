@@ -74,9 +74,13 @@ function filtrar(serve, aviso) {
   document.body.classList.remove('pasta-aberta');
   document.body.classList.add('buscando');
   let total = 0;
+  const jaMostrado = new Set(); // filme com várias categorias aparece uma vez só
   secoes().forEach(s => {
     let n = 0;
-    s.querySelectorAll('.item').forEach(i => { i.hidden = bloqueada(s) || !serve(i, s); if (!i.hidden) n++; });
+    s.querySelectorAll('.item').forEach(i => {
+      i.hidden = bloqueada(s) || jaMostrado.has(chave(i)) || !serve(i, s);
+      if (!i.hidden) { n++; jaMostrado.add(chave(i)); }
+    });
     s.querySelectorAll('.sub').forEach(d => { d.hidden = !d.querySelector('.item:not([hidden])'); });
     s.querySelectorAll('.atalhos').forEach(d => { d.hidden = true; });
     s.hidden = !n;
@@ -94,6 +98,11 @@ const guardar = () => { try { localStorage.setItem(local, JSON.stringify(guardad
 const nomeDe = i => i.querySelector('h3')?.textContent.trim() || 'Vídeo';
 const apelido = i => 'video-' + limpar((i.closest('section')?.querySelector('h2')?.textContent || '') + '-' + nomeDe(i)).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const chave = i => i.dataset.chave ||= apelido(i);
+// marcações feitas na versão antiga, que separava o filme por categoria
+for (const t of ['fav', 'visto']) itens().forEach(i => {
+  const n = guardado[t].indexOf(apelido(i));
+  if (n >= 0) { guardado[t].splice(n, 1); if (!guardado[t].includes(chave(i))) guardado[t].push(chave(i)); }
+});
 const tem = (tipo, i) => guardado[tipo].includes(chave(i));
 let tela = '';
 
@@ -119,7 +128,7 @@ function pintar() {
     i.classList.toggle('visto', tem('visto', i));
   });
   for (const [h, t] of [['favoritos', 'fav'], ['vistos', 'visto']]) {
-    const a = document.querySelector('.menu a[href="#' + h + '"]'), n = itens().filter(i => tem(t, i)).length;
+    const a = document.querySelector('.menu a[href="#' + h + '"]'), n = new Set(itens().filter(i => tem(t, i)).map(chave)).size;
     if (a) n ? a.dataset.n = n : delete a.dataset.n;
   }
 }
@@ -193,7 +202,7 @@ function mostrar(endereco) {
   tela = id;
   busca.value = '';
   const lista = { favoritos: ['fav', 'Nenhum favorito ainda. Toque no coração de um vídeo.'], vistos: ['visto', 'Nenhum vídeo visto ainda.'] }[id];
-  const video = !lista && id && itens().find(i => chave(i) === id);
+  const video = !lista && id && itens().find(i => chave(i) === id || apelido(i) === id);
   const alvo = !lista && id && (video || document.getElementById(id));
   const pasta = alvo && alvo.closest('section');
   linksMenu().forEach(a => a.classList.toggle('ativo', a.getAttribute('href') === '#' + (lista ? id : pasta ? pasta.id : '')));
@@ -227,7 +236,7 @@ function mostrar(endereco) {
 }
 
 document.addEventListener('click', e => {
-  const a = e.target.closest('.menu a, .categorias a, .atalhos a, .paginas a[href], a.marca');
+  const a = e.target.closest('.menu a, .categorias a, .atalhos a, .cats a, .paginas a[href], a.marca');
   if (!a) return;
   const href = a.getAttribute('href');
   if (href[0] !== '#') return;
