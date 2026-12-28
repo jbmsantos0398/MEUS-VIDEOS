@@ -143,3 +143,10 @@ h2, .sub > .titulo { color: #fff; }
   .topo > * { flex: none; }
   .topo > .menu { flex: 1; min-height: 0; align-content: start; overflow-y: auto; padding-bottom: 24px; scrollbar-width: thin; scrollbar-color: #4a63c0 transparent; }
 }
+
+/* Relógio e data na tela inicial */
+.relogio { margin-bottom: 28px; }
+.hora { display: block; font: 800 72px/1 'Big Shoulders Display', Impact, sans-serif; font-variant-numeric: tabular-nums; color: var(--verde); }
+.data { margin-top: 6px; font-size: 18px; color: #fff; }
+.pasta-aberta .relogio, .buscando .relogio { display: none; }
+@media (max-width: 600px) { .relogio { margin-bottom: 18px; } .hora { font-size: 56px; } .data { font-size: 16px; } }
