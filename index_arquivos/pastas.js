@@ -8,4 +8,20 @@ const PASTAS = [
   "Fantasia",
   "Ficção científica",
   "Terror",
+  "Vídeos",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ];
