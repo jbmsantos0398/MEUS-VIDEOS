@@ -80,7 +80,7 @@ header{flex-wrap:wrap;gap:8px 12px}h1{flex:1}#q{order:3;flex:1 0 100%}
 nav{position:static;display:flex;overflow-x:auto}nav button{flex:none;max-width:220px}
 #player,#list{scroll-margin-top:130px}.head h2,.bar div{flex:1 0 100%}}
 </style></head><body>
-<header><h1>MEUS VÍDEOS</h1>
+<header><h1>Meus vídeos</h1>
 <input id="q" type="search" placeholder="Buscar em todo o site" aria-label="Buscar vídeos" autocomplete="off">
 <button class="main" id="add">Adicionar</button></header>
 <div class="wrap"><nav id="nav" aria-label="Pastas"></nav>
@@ -143,6 +143,9 @@ const load=()=>{try{const d=clean(JSON.parse(localStorage.getItem(KEY)));if(d)re
   return {folders:[],videos:[],auto:true,pageSize:PER[0],seen:[]}};
 let db=load(),cur='all',now=null,queue=[],mode=null,old=null,timer;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch{toast('O navegador não deixou salvar. Use Salvar backup.')}};
+// Categorias que o botão “Todas as categorias” cria
+const CATS=["Filmes", "Séries", "Animações", "Músicas", "Clássicos", "Documentários", "Comédia", "Esportes", "Games", "Notícias", "Educação", "Ciência e tecnologia", "Infantil", "Culinária", "Viagens", "Automóveis", "Animais", "Moda e beleza", "Saúde e bem-estar", "Faça você mesmo", "Negócios e finanças", "Religião", "Podcasts", "Vlogs", "Ação", "Aventura", "Terror", "Suspense", "Romance", "Drama", "Ficção científica", "Fantasia", "Faroeste", "Guerra", "Policial", "Musicais", "Curtas-metragens", "Trailers", "Novelas", "Animes", "Desenhos", "Doramas", "Reality shows", "Programas de TV", "Entrevistas", "Shows ao vivo", "Clipes", "Karaokê", "Sertanejo", "Funk", "Rock", "Pop", "Samba e pagode", "Forró", "MPB", "Rap e hip hop", "Eletrônica", "Gospel", "Instrumental", "Futebol", "Lutas", "Corridas", "Treino e academia", "Dança", "Teatro", "Arte e desenho", "Fotografia", "Artesanato", "Decoração", "Jardinagem", "Construção e reforma", "Tecnologia", "Celulares", "Informática", "Programação", "Inteligência artificial", "História", "Geografia", "Matemática", "Português", "Idiomas", "Concursos e Enem", "Filosofia", "Psicologia", "Astronomia", "Natureza", "Pesca", "Agricultura", "Motos", "Caminhões", "Aviação", "Política", "Economia", "Direito", "Marketing", "Empreendedorismo", "Motivação", "Meditação", "ASMR", "Curiosidades", "Mistérios", "Humor", "Memes", "Shorts", "Lives", "Tutoriais", "Resenhas", "Unboxing", "Maternidade", "Relacionamentos", "Família", "Eventos", "Outros"];
+const missing=()=>CATS.filter(c=>!db.folders.some(f=>norm(f.name)===norm(c)));
 const ICON={fav:'<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/></svg>',
 watched:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12.500 5 5L20 6.500"/></svg>',
 share:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="5.500" r="2.500"/><circle cx="18" cy="18.500" r="2.500"/><path d="m8.200 10.800 7.600-4.100M8.200 13.200l7.600 4.100"/></svg>'};
@@ -155,7 +158,7 @@ function change(text,fn){const b=JSON.stringify(db);fn();save();draw();toast(tex
 function visible(){
   const words=norm($('q').value).split(/\s+/).filter(Boolean);
   return db.folders.map(f=>({f,vs:db.videos.filter(v=>v.folder===f.id&&(words.length?words.every(w=>norm(v.title+' '+f.name+' '+v.url).includes(w)):cur==='all'||cur===f.id||(VIEW[cur]&&v[cur])))}))
-    .filter(g=>words.length||VIEW[cur]?g.vs.length:cur==='all'||cur===g.f.id);
+    .filter(g=>words.length||VIEW[cur]?g.vs.length:cur==='all'?g.vs.length||!db.videos.length:cur===g.f.id);
 }
 // Corta a lista em páginas; uma pasta grande continua na página seguinte
 let page=1,view='';
@@ -175,11 +178,13 @@ function pageOf(id){const i=visible().flatMap(g=>g.vs.length?g.vs.map(v=>v.id):[
 function draw(){
   if(cur!=='all'&&!VIEW[cur]&&!fname(cur))cur='all';
   const q=$('q').value.trim();
-  $('nav').innerHTML=[{id:'all',name:'Todas as pastas'},...Object.keys(VIEW).map(id=>({id,name:VIEW[id]})),...db.folders].map(f=>`<button data-f="${esc(f.id)}" aria-current="${!q&&cur===f.id}">${ICON[f.id]||'<i class="ico"></i>'}<span>${esc(f.name)}</span>${f.id==='all'?db.videos.length:VIEW[f.id]?db.videos.filter(v=>v[f.id]).length:db.videos.filter(v=>v.folder===f.id).length}</button>`).join('')+'<button data-new>+ Nova pasta</button>';
+  // Ao buscar, o menu mostra só as categorias com esse nome (ou todas, se nenhuma bater)
+  const hit=q?db.folders.filter(f=>norm(f.name).includes(norm(q))):[],menu=hit.length?hit:db.folders;
+  $('nav').innerHTML=[{id:'all',name:'Todas as pastas'},...Object.keys(VIEW).map(id=>({id,name:VIEW[id]})),...menu].map(f=>`<button data-f="${esc(f.id)}" aria-current="${!q&&cur===f.id}">${ICON[f.id]||'<i class="ico"></i>'}<span>${esc(f.name)}</span>${f.id==='all'?db.videos.length:VIEW[f.id]?db.videos.filter(v=>v[f.id]).length:db.videos.filter(v=>v.folder===f.id).length}</button>`).join('')+'<button data-new>+ Nova pasta</button>'+(missing().length?'<button data-cats>+ Todas as categorias</button>':'');
   if(view!==cur+'|'+q){view=cur+'|'+q;page=1}
   const gs=paginate(visible());
   $('list').innerHTML=gs.map(({f,vs,more})=>`<section><div class="head"><h2>${esc(f.name)}${more?' <small>continuação</small>':''}</h2>${q||VIEW[cur]?'':`<button data-ren="${esc(f.id)}">Renomear</button><button data-delf="${esc(f.id)}">Excluir pasta</button>`}</div>${vs.length?`<div class="grid">${vs.map(card).join('')}</div>`:'<p class="empty">Pasta vazia. Toque em Adicionar e cole seus links.</p>'}</section>`).join('')
-    ||`<p class="empty">${q?`Nada encontrado para “${esc(q)}”.`:cur==='fav'?'Nenhum favorito ainda. Toque na estrela de um vídeo.':cur==='watched'?'Nenhum vídeo visto ainda.':'Crie uma pasta para começar.'}</p>`;
+    ||`<p class="empty">${q?`Nenhum vídeo encontrado para “${esc(q)}”.`:cur==='fav'?'Nenhum favorito ainda. Toque na estrela de um vídeo.':cur==='watched'?'Nenhum vídeo visto ainda.':'Crie uma pasta para começar.'}</p>`;
   const v=db.videos.find(v=>v.id===now);
   if(v){$('ptitle').textContent=v.title;$('pfolder').textContent=fname(v.folder);
     for(const [id,k,t] of [['pfav','fav','Favorito'],['pseen','watched','Visto']]){$(id).innerHTML=ICON[k]+t;$(id).setAttribute('aria-pressed',!!v[k])}
@@ -302,6 +307,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.f){cur=d.f;$('q').value='';draw()}
   else if('new' in d)form({t:'folder'});
+  else if('cats' in d){const m=missing();change(m.length+(m.length===1?' categoria adicionada':' categorias adicionadas'),()=>m.forEach(name=>db.folders.push({id:uid(),name})))}
   else if(d.play)play(d.play);
   else if(d.fav||d.watched){const k=d.fav?'fav':'watched';toggle(d[k],k);document.querySelector(`[data-${k}="${CSS.escape(d[k])}"]`)?.focus({preventScroll:true})}
   else if(d.share)share(d.share);
@@ -324,12 +330,13 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
 
 // ---- Pasta index_arquivos: cada subpasta tem um links.js ----
 const DIR='index_arquivos',site=[];let failed=[];
-const script=src=>new Promise(ok=>{const e=document.createElement('script');e.src=src+'?v='+Date.now();e.onload=()=>ok(true);e.onerror=()=>ok(false);document.head.append(e)});
+const script=src=>new Promise(ok=>{const e=document.createElement('script');e.src=src+'?v='+Date.now();e.onload=()=>ok(e);e.onerror=()=>ok(null);document.head.append(e)});
 async function readSite(){
   if(!await script(DIR+'/pastas.js')||!Array.isArray(window.PASTAS)){failed=['pastas.js'];return}
-  for(const dir of new Set(window.PASTAS.map(String))){
-    let got=null;window.pasta=(name,text)=>got={name:String(name),text:String(text)};
-    if(!await script(`${DIR}/${encodeURIComponent(dir)}/links.js`)||!got){failed.push(dir);continue}
+  window.pasta=(name,text)=>{document.currentScript.got={name:String(name),text:String(text)}};
+  const dirs=[...new Set(window.PASTAS.map(String))],tags=await Promise.all(dirs.map(d=>script(`${DIR}/${encodeURIComponent(d)}/links.js`)));
+  for(const [i,dir] of dirs.entries()){
+    const got=tags[i]?.got;if(!got){failed.push(dir);continue}
     const items=[];
     for(let l of got.text.split('\n')){
       l=l.trim();if(!l||l.startsWith('#'))continue;
