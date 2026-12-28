@@ -8,7 +8,7 @@
     .abrir-video::after { content: ''; position: absolute; border-radius: 50%; background: #000b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 7v10l8-5z'/%3E%3C/svg%3E"); }
     .tela-video { position: fixed; inset: 0; z-index: 99999; background: #000; color: #fff; }
     .tela-video > video, .tela-video > iframe { width: 100%; height: 100%; border: 0; display: block; object-fit: contain; }
-    .tela-video > .fechar { position: absolute; z-index: 1; top: 60px; left: 50%; transform: translateX(-50%); min-height: 48px; padding: 0 18px; border: 0; border-radius: 8px; background: #000b; color: #fff; font: 600 16px sans-serif; font-family: inherit; cursor: pointer; transition: opacity .3s; }
+    .tela-video > .fechar { position: absolute; z-index: 1; top: 60px; left: 50%; transform: translateX(-50%); width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: #000b; color: #fff; font: 600 16px sans-serif; font-family: inherit; cursor: pointer; transition: opacity .3s; }
     .tela-video.quieto > .fechar:not(:hover):not(:focus-visible) { opacity: .35; }
     .tela-video > .recado { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; font-size: 20px; }
     .tela-video > .recado a { color: #fff; }`;
@@ -38,7 +38,7 @@
     atual?.focus({ preventScroll: true });
   }
 
-  // O botão Fechar fica apagado depois de 3 segundos
+  // O botão ✕ fica apagado depois de 3 segundos
   function acordar() {
     if (!tela) return;
     tela.classList.remove('quieto');
@@ -71,7 +71,8 @@
       const x = document.createElement('button');
       x.type = 'button';
       x.className = 'fechar';
-      x.textContent = 'Fechar ✕';
+      x.textContent = '✕';
+      x.setAttribute('aria-label', 'Fechar');
       x.onclick = fechar;
       tela.append(x);
       document.body.append(tela);
