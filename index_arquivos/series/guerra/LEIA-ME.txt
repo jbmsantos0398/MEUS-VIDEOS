@@ -1,0 +1,2 @@
+Pasta series/guerra, ainda sem títulos.
+Crie aqui uma subpasta com info.js e capa.jpg e acrescente o caminho em index_arquivos/pastas.js.
