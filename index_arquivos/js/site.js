@@ -7,14 +7,76 @@ const limpar = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,
 const vazio = document.getElementById('vazio');
 const itens = () => [...principal.querySelectorAll('.item')];
 
+// Categorias adultas pedem confirmação de idade uma vez por visita
+let maior = false;
+try { maior = sessionStorage.getItem('maior18') === '1'; } catch {}
+const bloqueada = s => !maior && !!s && 'adulto' in s.dataset;
+const idade = document.createElement('div');
+idade.className = 'idade';
+idade.hidden = true;
+idade.innerHTML = '<p>Conteúdo para maiores de 18 anos.</p><button type="button">Tenho 18 anos ou mais</button><button type="button">Voltar</button>';
+principal.append(idade);
+let pedida = '';
+idade.querySelectorAll('button')[0].onclick = () => {
+  maior = true;
+  try { sessionStorage.setItem('maior18', '1'); } catch {}
+  mostrar(pedida);
+};
+idade.querySelectorAll('button')[1].onclick = () => {
+  try { history.pushState(null, '', '#'); } catch {}
+  mostrar('');
+};
+
+// Divide a pasta aberta em páginas. A quantidade por página fica em pastas.js
+const porPagina = typeof POR_PAGINA === 'number' && POR_PAGINA > 0 ? Math.floor(POR_PAGINA) : 12;
+const paginas = document.createElement('nav');
+paginas.className = 'paginas';
+paginas.hidden = true;
+paginas.setAttribute('aria-label', 'Páginas');
+principal.append(paginas);
+
+function paginar(pasta, numero, alvo) {
+  paginas.hidden = true;
+  if (!pasta) return;
+  const l = [...pasta.querySelectorAll('.item')], total = Math.ceil(l.length / porPagina);
+  if (total < 2) return;
+  // link para um vídeo ou subpasta abre na página em que ele está
+  if (alvo) numero = Math.floor(l.findIndex(i => i === alvo || alvo.contains(i)) / porPagina) + 1;
+  const atual = Math.min(Math.max(Number(numero) || 1, 1), total);
+  l.forEach((i, n) => { i.hidden = Math.floor(n / porPagina) + 1 !== atual; });
+  pasta.querySelectorAll('.sub').forEach(d => { d.hidden = !d.querySelector('.item:not([hidden])'); });
+
+  const link = (texto, n, nome) => {
+    const a = document.createElement('a');
+    a.textContent = texto;
+    if (n >= 1 && n <= total) a.href = '#' + pasta.id + '/' + n;
+    else a.setAttribute('aria-disabled', 'true');
+    if (nome) a.setAttribute('aria-label', nome);
+    if (n === atual && !isNaN(texto)) a.setAttribute('aria-current', 'page');
+    return a;
+  };
+  const partes = [link('Anterior', atual - 1)];
+  let ultimo = 0;
+  for (let n = 1; n <= total; n++) {
+    if (n !== 1 && n !== total && Math.abs(n - atual) > 1) continue;
+    if (n - ultimo > 1) partes.push(Object.assign(document.createElement('span'), { textContent: '…' }));
+    partes.push(link(String(n), n, 'Página ' + n));
+    ultimo = n;
+  }
+  partes.push(link('Próxima', atual + 1));
+  paginas.replaceChildren(...partes);
+  paginas.hidden = false;
+}
+
 // Mostra só os itens escolhidos, em grade
 function filtrar(serve, aviso) {
+  paginas.hidden = idade.hidden = true;
   document.body.classList.remove('pasta-aberta');
   document.body.classList.add('buscando');
   let total = 0;
   secoes().forEach(s => {
     let n = 0;
-    s.querySelectorAll('.item').forEach(i => { i.hidden = !serve(i, s); if (!i.hidden) n++; });
+    s.querySelectorAll('.item').forEach(i => { i.hidden = bloqueada(s) || !serve(i, s); if (!i.hidden) n++; });
     s.querySelectorAll('.sub').forEach(d => { d.hidden = !d.querySelector('.item:not([hidden])'); });
     s.querySelectorAll('.atalhos').forEach(d => { d.hidden = true; });
     s.hidden = !n;
@@ -125,7 +187,9 @@ function compartilhar(i) {
 }
 
 // Abre uma pasta, os favoritos, os vistos ou um vídeo compartilhado. Sem id, volta para o início.
-function mostrar(id) {
+function mostrar(endereco) {
+  // "pasta-1/2" é a página 2 da pasta-1
+  const [, id, numero] = /^(.*?)(?:\/(\d+))?$/.exec(endereco);
   tela = id;
   busca.value = '';
   const lista = { favoritos: ['fav', 'Nenhum favorito ainda. Toque no coração de um vídeo.'], vistos: ['visto', 'Nenhum vídeo visto ainda.'] }[id];
@@ -133,6 +197,14 @@ function mostrar(id) {
   const alvo = !lista && id && (video || document.getElementById(id));
   const pasta = alvo && alvo.closest('section');
   linksMenu().forEach(a => a.classList.toggle('ativo', a.getAttribute('href') === '#' + (lista ? id : pasta ? pasta.id : '')));
+  document.body.classList.toggle('pasta-aberta', !!pasta);
+  // rola o menu até a categoria aberta
+  const aberta = document.querySelector('.menu a.ativo');
+  if (aberta) {
+    const m = aberta.parentElement;
+    m.scrollTop = aberta.offsetTop - m.offsetTop - m.clientHeight / 2;
+    m.scrollLeft = aberta.offsetLeft - innerWidth / 3;
+  }
   if (lista) { filtrar(i => tem(lista[0], i), lista[1]); return; }
   document.body.classList.toggle('pasta-aberta', !!pasta);
   document.body.classList.remove('buscando');
@@ -141,12 +213,21 @@ function mostrar(id) {
   principal.querySelectorAll('.item, .sub, .atalhos').forEach(x => { x.hidden = false; });
   vazio.textContent = 'Esta pasta ainda não tem links.';
   vazio.hidden = !pasta || !!pasta.querySelector('.item');
+  idade.hidden = !bloqueada(pasta);
+  if (bloqueada(pasta)) {
+    pedida = endereco;
+    pasta.querySelectorAll('.item, .sub, .atalhos').forEach(x => { x.hidden = true; });
+    vazio.hidden = paginas.hidden = true;
+    scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+  paginar(pasta, numero, alvo === pasta ? null : alvo);
   if (alvo && alvo !== pasta) alvo.scrollIntoView({ block: video ? 'center' : 'start' });
   else scrollTo({ top: 0, behavior: 'instant' });
 }
 
 document.addEventListener('click', e => {
-  const a = e.target.closest('.menu a, .categorias a, .atalhos a, a.marca');
+  const a = e.target.closest('.menu a, .categorias a, .atalhos a, .paginas a[href], a.marca');
   if (!a) return;
   const href = a.getAttribute('href');
   if (href[0] !== '#') return;
