@@ -10,8 +10,8 @@ const PASTAS = [
   "Ficção científica",
   "Terror",
   "Tv",
- "Vídeos",
-
+  "Vídeos",
+  "Vídeos curtos"
 
 
 
