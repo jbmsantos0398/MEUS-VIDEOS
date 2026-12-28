@@ -135,7 +135,6 @@ h2, .sub > .titulo { color: #fff; }
 .item.visto::before { background: var(--verde); color: #000; }
 .menu a[data-n]::after { color: var(--verde); }
 .menu a.ativo::after { color: #000 !important; }
-.tela-video > .fechar { background: #c81414 !important; }
 
 /* O nome do site e a busca ficam parados; só a lista de categorias rola */
 @media (min-width: 901px) {
@@ -150,3 +149,8 @@ h2, .sub > .titulo { color: #fff; }
 .data { margin-top: 6px; font-size: 18px; color: #fff; }
 .pasta-aberta .relogio, .buscando .relogio { display: none; }
 @media (max-width: 600px) { .relogio { margin-bottom: 18px; } .hora { font-size: 56px; } .data { font-size: 16px; } }
+
+/* Advertência de conteúdo adulto */
+.idade { max-width: 560px; }
+.idade .selo { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 18px; border-radius: 10px; background: #d41414; color: #fff; font: 800 52px/1 'Big Shoulders Display', Impact, sans-serif; }
+.idade h3 { margin: 0 0 8px; font-size: 24px; line-height: 1.2; }
