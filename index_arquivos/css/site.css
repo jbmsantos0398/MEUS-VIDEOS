@@ -1,11 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;600&display=swap');
 /* Cores do site. Troque aqui: */
 :root {
-  --cor: #ff6a4d;
-  --fundo: #101014;
-  --painel: #1a1a20;
-  --texto: #f6f6f8;
-  --fraco: #b4b4c0;
+  --verde: #1fdb64;
+  --vermelho: #ff3b3b;
+  --azul: #4a9bff;
+  --cor: var(--verde);
+  --fundo: #000000;
+  --painel: #0a2480;
+  --texto: #ffffff;
+  --fraco: #c3cdf0;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 24px; background: var(--fundo); }
@@ -24,7 +27,10 @@ body { margin: 0; padding-left: 250px; font: 16px/1.5 Figtree, system-ui, sans-s
 .menu a.ativo { background: var(--cor); color: #101014; font-weight: 600; }
 
 /* Tela inicial: nomes das categorias */
-.categorias { display: grid; justify-items: start; }
+/* Quantidade de colunas: 3 no computador, 2 no celular */
+:root { --colunas: 3; }
+@media (max-width: 600px) { :root { --colunas: 2; } }
+.categorias { display: grid; grid-template-columns: repeat(var(--colunas), minmax(0, 1fr)); gap: 12px 24px; justify-items: start; }
 .categorias a { padding: 9px 0; font: 800 21px/1.25 'Big Shoulders Display', Impact, sans-serif; color: var(--texto); text-decoration: none; overflow-wrap: anywhere; transition: color .15s, transform .15s; }
 .categorias a:hover, .categorias a:focus-visible { color: var(--cor); transform: translateX(10px); }
 .pasta-aberta .categorias, .buscando .categorias { display: none; }
@@ -42,6 +48,29 @@ h2 { margin: 0 130px 14px 0; font: 800 34px/1.05 'Big Shoulders Display', Impact
 .atalhos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
 .atalhos a { padding: 9px 16px; border-radius: 99px; background: var(--painel); color: var(--texto); text-decoration: none; }
 .atalhos a:hover { background: var(--cor); color: #101014; }
+/* Confirmação de idade */
+.idade p { margin: 0 0 16px; font-size: 18px; }
+.idade button { min-height: 48px; margin: 0 8px 8px 0; padding: 0 20px; border: 0; border-radius: 8px; background: var(--painel); color: var(--texto); font: 600 16px Figtree, system-ui, sans-serif; cursor: pointer; }
+.idade p + button { background: var(--cor); color: #101014; }
+
+/* Páginas de cada pasta */
+.paginas { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 12px; }
+.paginas a, .paginas span { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: var(--texto); font-weight: 600; text-decoration: none; }
+.paginas span { padding: 0; min-width: 24px; }
+.paginas a[href] { background: var(--painel); }
+.paginas a[href]:hover { background: var(--texto); color: var(--fundo); }
+.paginas a[aria-current] { background: var(--cor); color: #101014; }
+.paginas a[aria-disabled] { opacity: .35; }
+@media (max-width: 600px) {
+  .paginas { flex-wrap: nowrap; gap: 4px; }
+  .paginas a { min-width: 40px; padding: 0 4px; }
+  .paginas span { min-width: 16px; }
+  .paginas > :is(:first-child, :last-child) { font-size: 0; }
+  .paginas > :is(:first-child, :last-child)::after { font-size: 26px; line-height: 1; }
+  .paginas > :first-child::after { content: '‹'; }
+  .paginas > :last-child::after { content: '›'; }
+}
+
 /* Pasta aberta ou busca: grade em vez de fileira */
 .pasta-aberta h2 { font-size: 56px; margin-right: 0; }
 .pasta-aberta .grade, .buscando .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 24px 16px; overflow: visible; }
@@ -93,3 +122,24 @@ h2 { margin: 0 130px 14px 0; font: 800 34px/1.05 'Big Shoulders Display', Impact
 
 /* No início, as categorias já estão na tela: o menu não repete os nomes */
 body:not(.pasta-aberta):not(.buscando) .menu :is(hr, hr ~ a) { display: none; }
+
+/* Verde, preto, vermelho e azul */
+.marca { color: var(--verde); }
+.categorias a { color: #fff; }
+.categorias a:hover, .categorias a:focus-visible { color: var(--verde); }
+h2, .sub > .titulo { color: #fff; }
+.item .abrir-video::after, .item .abrir-video:hover::after { background-color: var(--vermelho); }
+.item > a.arquivo { color: #fff; }
+.acoes .fav[aria-pressed=true] { color: var(--vermelho); }
+.acoes .env:hover { color: #fff; }
+.item.visto::before { background: var(--verde); color: #000; }
+.menu a[data-n]::after { color: var(--verde); }
+.menu a.ativo::after { color: #000 !important; }
+.tela-video > .fechar { background: #c81414 !important; }
+
+/* O nome do site e a busca ficam parados; só a lista de categorias rola */
+@media (min-width: 901px) {
+  .topo { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+  .topo > * { flex: none; }
+  .topo > .menu { flex: 1; min-height: 0; align-content: start; overflow-y: auto; padding-bottom: 24px; scrollbar-width: thin; scrollbar-color: #4a63c0 transparent; }
+}
