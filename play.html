@@ -23,8 +23,6 @@
   #voltar { position: absolute; top: 60px; left: 12px; padding: 8px 14px;
             background: rgba(0,0,0,.7); font-size: .9rem; opacity: .6; }
   #voltar:hover { opacity: 1; }
-  #ativar { display: none; position: absolute; inset: 0; width: 100%; border-radius: 0;
-            background: rgba(0,0,0,.25); font-size: 1.4rem; }
 </style>
 </head>
 <body>
@@ -41,7 +39,6 @@
 
 <div id="tela">
   <div id="video" style="width:100%;height:100%"></div>
-  <button id="ativar" type="button">🔊 Clique para tela cheia com som</button>
   <button id="voltar" type="button">✕ Voltar</button>
 </div>
 
@@ -54,7 +51,6 @@ const input = document.getElementById('link');
 const aviso = document.getElementById('aviso');
 const tela = document.getElementById('tela');
 const video = document.getElementById('video');
-const ativar = document.getElementById('ativar');
 
 // Aceita watch?v=, youtu.be, shorts, live, embed ou só o ID
 function lerLink(texto) {
@@ -90,7 +86,7 @@ function comando(func, ...args) {
   frame?.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), YT);
 }
 
-// O navegador bloqueou o som: começa mudo (o clique ativa o som)
+// O navegador bloqueou o som: começa mudo
 function semSom() {
   if (comecou) return;
   comando('mute');
@@ -141,7 +137,7 @@ function tocar(texto, sozinho = false) {
   const alvo = frame;
   escuta = setInterval(() => alvo.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT), 400);
   tela.style.display = 'block';
-  ativar.style.display = sozinho ? 'block' : 'none';
+  document.getElementById('voltar').style.display = sozinho ? 'none' : '';
 
   // O navegador só libera tela cheia depois de um clique ou tecla
   if (!sozinho) tela.requestFullscreen?.().catch(() => {});
@@ -168,15 +164,8 @@ input.addEventListener('paste', e => {
 document.getElementById('voltar').addEventListener('click', fechar);
 
 // Abre sozinho com o link do código (ou play.html?v=LINK).
-// Tenta começar com som. A tela cheia (e o som, se bloqueado) pede um clique.
+// Tenta começar com som. Se o navegador bloquear, use o volume do próprio vídeo.
 const direto = new URLSearchParams(location.search).get('v') || MEU_LINK;
-ativar.addEventListener('click', () => {
-  clearTimeout(relogio);
-  comando('unMute');
-  comando('playVideo');
-  ativar.style.display = 'none';
-  tela.requestFullscreen?.().catch(() => {});
-});
 if (direto) tocar(direto, true);
 
 if (location.protocol === 'file:') {
