@@ -82,7 +82,44 @@ function lerLink(texto) {
   return { id, inicio };
 }
 
-function tocar(texto, mudo = false) {
+const YT = 'https://www.youtube.com';
+let frame = null, comecou = false, relogio, escuta;
+
+// Envia um comando ao player sem recarregar o vídeo
+function comando(func, ...args) {
+  frame?.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), YT);
+}
+
+// O navegador bloqueou o som: começa mudo (o clique ativa o som)
+function semSom() {
+  if (comecou) return;
+  comando('mute');
+  comando('playVideo');
+}
+
+addEventListener('message', e => {
+  if (!frame || e.origin !== YT || e.source !== frame.contentWindow) return;
+  let d;
+  try { d = JSON.parse(e.data); } catch { return; }
+  if (escuta) {
+    clearInterval(escuta);
+    escuta = null;
+    comando('addEventListener', 'onStateChange');
+    comando('addEventListener', 'onAutoplayBlocked');
+    relogio = setTimeout(semSom, 2600);
+  }
+  if (d.event === 'onAutoplayBlocked') semSom();
+  const estado = d.event === 'onStateChange' ? d.info : d.info?.playerState;
+  if (estado === 1) comecou = true;
+});
+
+function parar() {
+  clearInterval(escuta);
+  clearTimeout(relogio);
+  comecou = false;
+}
+
+function tocar(texto, sozinho = false) {
   const info = lerLink(texto);
   if (!info) {
     aviso.textContent = 'Link inválido. Cole um link de vídeo do YouTube.';
@@ -91,22 +128,28 @@ function tocar(texto, mudo = false) {
   aviso.textContent = '';
 
   const params = new URLSearchParams({ autoplay: 1, rel: 0, playsinline: 1, start: info.inicio });
-  if (mudo) params.set('mute', 1);
+  params.set('enablejsapi', 1);
+  if (location.protocol !== 'file:') params.set('origin', location.origin);
 
-  const frame = document.createElement('iframe');
+  parar();
+  frame = document.createElement('iframe');
   frame.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
   frame.allowFullscreen = true;
   frame.referrerPolicy = 'strict-origin-when-cross-origin';
   frame.src = `https://www.youtube.com/embed/${info.id}?${params}`;
   video.replaceChildren(frame);
+  const alvo = frame;
+  escuta = setInterval(() => alvo.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT), 400);
   tela.style.display = 'block';
-  ativar.style.display = mudo ? 'block' : 'none';
+  ativar.style.display = sozinho ? 'block' : 'none';
 
   // O navegador só libera tela cheia depois de um clique ou tecla
-  tela.requestFullscreen?.().catch(() => {});
+  if (!sozinho) tela.requestFullscreen?.().catch(() => {});
 }
 
 function fechar() {
+  parar();
+  frame = null;
   video.replaceChildren();
   tela.style.display = 'none';
   input.value = '';
@@ -125,9 +168,15 @@ input.addEventListener('paste', e => {
 document.getElementById('voltar').addEventListener('click', fechar);
 
 // Abre sozinho com o link do código (ou play.html?v=LINK).
-// Começa sem som; um clique reinicia com som em tela cheia (regra do navegador).
+// Tenta começar com som. A tela cheia (e o som, se bloqueado) pede um clique.
 const direto = new URLSearchParams(location.search).get('v') || MEU_LINK;
-ativar.addEventListener('click', () => tocar(direto));
+ativar.addEventListener('click', () => {
+  clearTimeout(relogio);
+  comando('unMute');
+  comando('playVideo');
+  ativar.style.display = 'none';
+  tela.requestFullscreen?.().catch(() => {});
+});
 if (direto) tocar(direto, true);
 
 if (location.protocol === 'file:') {
