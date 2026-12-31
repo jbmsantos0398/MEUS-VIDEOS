@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Player YouTube</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { min-height: 100vh; background: #0f0f0f; color: #fff; font-family: system-ui, sans-serif;
+         display: flex; align-items: center; justify-content: center; padding: 20px; }
+  form { width: 100%; max-width: 620px; text-align: center; }
+  h1 { font-size: 1.6rem; margin-bottom: 20px; }
+  .linha { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; padding: 14px; font-size: 1rem; border-radius: 8px;
+          border: 1px solid #333; background: #1b1b1b; color: #fff; }
+  button { padding: 14px 22px; font-size: 1rem; border: 0; border-radius: 8px;
+           background: #f00; color: #fff; cursor: pointer; }
+  p { margin-top: 12px; color: #aaa; font-size: .9rem; }
+  #aviso { color: #ffb347; }
+  #tela { display: none; position: fixed; inset: 0; background: #000; }
+  #tela iframe { width: 100%; height: 100%; border: 0; }
+  #voltar { position: absolute; top: 60px; left: 12px; padding: 8px 14px;
+            background: rgba(0,0,0,.7); font-size: .9rem; opacity: .6; }
+  #voltar:hover { opacity: 1; }
+  #ativar { display: none; position: absolute; inset: 0; width: 100%; border-radius: 0;
+            background: rgba(0,0,0,.25); font-size: 1.4rem; }
+</style>
+</head>
+<body>
+
+<form id="form">
+  <h1>▶ Player YouTube</h1>
+  <div class="linha">
+    <input id="link" type="text" placeholder="Cole o link do YouTube aqui" autocomplete="off" autofocus>
+    <button type="submit">Play</button>
+  </div>
+  <p>Cole com Ctrl+V para abrir na hora, ou clique em Play.</p>
+  <p id="aviso"></p>
+</form>
+
+<div id="tela">
+  <div id="video" style="width:100%;height:100%"></div>
+  <button id="ativar" type="button">🔊 Clique para tela cheia com som</button>
+  <button id="voltar" type="button">✕ Voltar</button>
+</div>
+
+<script>
+// >>> COLOQUE SEU LINK AQUI, entre as aspas <<<
+const MEU_LINK = "";
+
+const form = document.getElementById('form');
+const input = document.getElementById('link');
+const aviso = document.getElementById('aviso');
+const tela = document.getElementById('tela');
+const video = document.getElementById('video');
+const ativar = document.getElementById('ativar');
+
+// Aceita watch?v=, youtu.be, shorts, live, embed ou só o ID
+function lerLink(texto) {
+  texto = texto.trim();
+  if (/^[\w-]{11}$/.test(texto)) return { id: texto, inicio: 0 };
+  let url;
+  try { url = new URL(/^https?:\/\//i.test(texto) ? texto : 'https://' + texto); }
+  catch { return null; }
+
+  const host = url.hostname.replace(/^(www|m|music)\./, '');
+  let id = null;
+  if (host === 'youtu.be') {
+    id = url.pathname.split('/')[1];
+  } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    const partes = url.pathname.split('/');
+    id = url.searchParams.get('v') ||
+         (['shorts', 'live', 'embed'].includes(partes[1]) ? partes[2] : null);
+  }
+  if (!/^[\w-]{11}$/.test(id || '')) return null;
+
+  // Começa no tempo indicado (t=90, t=1m30s, start=90)
+  const t = url.searchParams.get('t') || url.searchParams.get('start') || '';
+  const m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/) || [];
+  const inicio = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
+  return { id, inicio };
+}
+
+function tocar(texto, mudo = false) {
+  const info = lerLink(texto);
+  if (!info) {
+    aviso.textContent = 'Link inválido. Cole um link de vídeo do YouTube.';
+    return;
+  }
+  aviso.textContent = '';
+
+  const params = new URLSearchParams({ autoplay: 1, rel: 0, playsinline: 1, start: info.inicio });
+  if (mudo) params.set('mute', 1);
+
+  const frame = document.createElement('iframe');
+  frame.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = 'strict-origin-when-cross-origin';
+  frame.src = `https://www.youtube.com/embed/${info.id}?${params}`;
+  video.replaceChildren(frame);
+  tela.style.display = 'block';
+  ativar.style.display = mudo ? 'block' : 'none';
+
+  // O navegador só libera tela cheia depois de um clique ou tecla
+  tela.requestFullscreen?.().catch(() => {});
+}
+
+function fechar() {
+  video.replaceChildren();
+  tela.style.display = 'none';
+  input.value = '';
+  if (document.fullscreenElement) document.exitFullscreen();
+  input.focus();
+}
+
+form.addEventListener('submit', e => { e.preventDefault(); tocar(input.value); });
+input.addEventListener('paste', e => {
+  const texto = e.clipboardData.getData('text');
+  if (!lerLink(texto)) return;
+  e.preventDefault();
+  input.value = texto;
+  tocar(texto);
+});
+document.getElementById('voltar').addEventListener('click', fechar);
+
+// Abre sozinho com o link do código (ou play.html?v=LINK).
+// Começa sem som; um clique reinicia com som em tela cheia (regra do navegador).
+const direto = new URLSearchParams(location.search).get('v') || MEU_LINK;
+ativar.addEventListener('click', () => tocar(direto));
+if (direto) tocar(direto, true);
+
+if (location.protocol === 'file:') {
+  aviso.textContent = 'Aberto como arquivo: o YouTube pode mostrar o erro 153. Abra por um servidor (http://).';
+}
+</script>
+</body>
+</html>
